@@ -1,0 +1,1293 @@
+{
+ "schema": "rlt-tot-001c/mutations/1",
+ "baselineOutcomes": 213,
+ "defects": [
+  {
+   "defect": "activation needs one consent",
+   "expectedControls": [
+    "N01"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N01"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N01",
+    "one approval leaves the connection pending"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "status and consent unchecked",
+   "expectedControls": [
+    "N01"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N01",
+    "N02",
+    "P02"
+   ],
+   "outcomesChanged": 6,
+   "example": [
+    "receiver issues",
+    "N01",
+    "only the governing owner approved"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "model output installs its proposed grant",
+   "expectedControls": [
+    "N02"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N02"
+   ],
+   "outcomesChanged": 6,
+   "example": [
+    "receiver issues",
+    "N02",
+    "model cannot widen a grant"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "model output confirms actions",
+   "expectedControls": [
+    "N02"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N02",
+    "N09",
+    "P01",
+    "P03"
+   ],
+   "outcomesChanged": 14,
+   "example": [
+    "receiver issues",
+    "N02",
+    "model proposal leaves a narrow grant narrow"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "model output consents",
+   "expectedControls": [
+    "N02"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N02"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N02",
+    "model cannot stand in for consent"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "signer not compared with the side's owner",
+   "expectedControls": [
+    "N03"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N03"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N03",
+    "an owner signing for the other side is ignored"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "authentication ignored",
+   "expectedControls": [
+    "N03"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N03"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N03",
+    "an unauthenticated owner event is ignored"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "confirmation read from the other owner",
+   "expectedControls": [
+    "N03",
+    "N09",
+    "P03"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N03",
+    "N09",
+    "P01",
+    "P03"
+   ],
+   "outcomesChanged": 12,
+   "example": [
+    "receiver issues",
+    "N03",
+    "the other owner's confirmation does not count"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "issuer unchecked",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N04",
+    "issuer"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "subject unchecked",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N04",
+    "subject"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "actor unchecked",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N04",
+    "actor"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "audience and target unchecked",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N04",
+    "audience"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "target unchecked",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N04",
+    "target"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "resource ignored",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N04"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N04",
+    "resource"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "scope ignored",
+   "expectedControls": [
+    "N04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N02",
+    "N03",
+    "N04",
+    "N06",
+    "N07",
+    "P02"
+   ],
+   "outcomesChanged": 12,
+   "example": [
+    "receiver issues",
+    "N02",
+    "model cannot widen a grant"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "missing grant allowed",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N01",
+    "N05"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N01",
+    "only the other owner approved"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "revocation unchecked",
+   "expectedControls": [
+    "N05",
+    "N11",
+    "P02"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05",
+    "N11",
+    "P02"
+   ],
+   "outcomesChanged": 8,
+   "example": [
+    "receiver issues",
+    "N05",
+    "revoked"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "expiry instant counts as valid",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N05",
+    "at the expiry instant"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "start unchecked",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N05",
+    "before the start"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "grant signature unchecked",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N05",
+    "bad grant signature"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "request signature unchecked",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N05",
+    "bad request signature"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "store failure ignored",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N05",
+    "store unavailable, R0"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "store failure ignored at R0",
+   "expectedControls": [
+    "N05"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N05",
+    "store unavailable, R0"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "least strict verdict wins",
+   "expectedControls": [
+    "N06"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N06"
+   ],
+   "outcomesChanged": 10,
+   "example": [
+    "receiver issues",
+    "N06",
+    "a model block restricts an eligible action"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "failed preflight not final",
+   "expectedControls": [
+    "N06"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N01",
+    "N02",
+    "N03",
+    "N04",
+    "N05",
+    "N06",
+    "N07",
+    "N08",
+    "N09",
+    "N10",
+    "N11",
+    "P01",
+    "P02"
+   ],
+   "outcomesChanged": 104,
+   "example": [
+    "receiver issues",
+    "N01",
+    "only the governing owner approved"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "tagged messages authorize",
+   "expectedControls": [
+    "N06"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N06"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N06",
+    "a tagged message is not an authorized action"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "low scores capped at R2",
+   "expectedControls": [
+    "N07",
+    "P02",
+    "P03"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N07",
+    "N08",
+    "N09",
+    "P02",
+    "P03",
+    "P04"
+   ],
+   "outcomesChanged": 20,
+   "example": [
+    "receiver issues",
+    "N07",
+    "low score and new, R3"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "new agents capped at R2",
+   "expectedControls": [
+    "N07"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N07",
+    "N08",
+    "N09",
+    "P02",
+    "P03",
+    "P04"
+   ],
+   "outcomesChanged": 20,
+   "example": [
+    "receiver issues",
+    "N07",
+    "low score and new, R3"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "suspension unchecked",
+   "expectedControls": [
+    "N08"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N08"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N08",
+    "suspended, R0"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "restriction unchecked",
+   "expectedControls": [
+    "N08"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N08"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N08",
+    "restricted, R3"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "watch treated as restricted",
+   "expectedControls": [
+    "N08"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N08"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N08",
+    "watch, R3 allowed"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "restriction pauses every class",
+   "expectedControls": [
+    "N08"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N08"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N08",
+    "restricted, R2 still allowed"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "R4 needs no step-up",
+   "expectedControls": [
+    "N02",
+    "N03",
+    "N09"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N02",
+    "N03",
+    "N09"
+   ],
+   "outcomesChanged": 10,
+   "example": [
+    "receiver issues",
+    "N02",
+    "model cannot stand in for step-up"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "full access waives step-up",
+   "expectedControls": [
+    "N09"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N09"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N09",
+    "R4 under full access without step-up"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "ask-each ignored",
+   "expectedControls": [
+    "P01"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "P01"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "P01",
+    "the same without the owner's approval"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child scope unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "scope added: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child budget unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "budget raised: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "unspent budget unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N10",
+    "above the parent's unspent budget"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "child start unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "starts earlier: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child expiry unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "expiry later: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child depth not counted",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "depth not counted: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "depth bound unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "depth above the bound: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child depth limit unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "deeper limit: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child approval unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "approval weakened: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "child audience unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "other audience: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "delegator unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "wrong delegator: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "delegation permission unchecked",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 4,
+   "example": [
+    "receiver issues",
+    "N10",
+    "parent may not delegate: admission refuses"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "parent link unchecked",
+   "expectedControls": [
+    "N11"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N11"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N11",
+    "a child does not carry over to a replacement grant"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "delegation needs no owner confirmation",
+   "expectedControls": [
+    "N10"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10"
+   ],
+   "outcomesChanged": 2,
+   "example": [
+    "receiver issues",
+    "N10",
+    "without the owner's confirmation"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "dispatch trusts admission",
+   "expectedControls": [
+    "N10",
+    "N11"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N10",
+    "N11"
+   ],
+   "outcomesChanged": 26,
+   "example": [
+    "receiver issues",
+    "N10",
+    "approval weakened: dispatch refuses if put on file anyway"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  },
+  {
+   "defect": "delegation always refused",
+   "expectedControls": [
+    "N11",
+    "P04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N11",
+    "P04"
+   ],
+   "outcomesChanged": 6,
+   "example": [
+    "receiver issues",
+    "N11",
+    "child action before revocation"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "one receipt signature is enough",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 7,
+   "example": [
+    "receipts",
+    "N12",
+    "an unrelated second signer"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "one party may be both",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 1,
+   "example": [
+    "receipts",
+    "N12",
+    "one party on both sides"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "receipt signer unchecked",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 7,
+   "example": [
+    "receipts",
+    "N12",
+    "an unrelated second signer"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "receipt identifier unchecked",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 1,
+   "example": [
+    "receipts",
+    "N12",
+    "second signature on another receipt"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "receipt content unchecked",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 1,
+   "example": [
+    "receipts",
+    "N12",
+    "second signature on other content"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "signature validity unchecked",
+   "expectedControls": [
+    "N12"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N12"
+   ],
+   "outcomesChanged": 1,
+   "example": [
+    "receipts",
+    "N12",
+    "second signature invalid"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Theorems"
+   ]
+  },
+  {
+   "defect": "everything refused",
+   "expectedControls": [
+    "N05",
+    "N07",
+    "N08",
+    "N09",
+    "N11",
+    "P01",
+    "P02",
+    "P03",
+    "P04"
+   ],
+   "behaviorBuilt": true,
+   "controlsChanged": [
+    "N05",
+    "N06",
+    "N07",
+    "N08",
+    "N09",
+    "N11",
+    "P01",
+    "P02",
+    "P03",
+    "P04"
+   ],
+   "outcomesChanged": 40,
+   "example": [
+    "receiver issues",
+    "N05",
+    "at the start instant is valid"
+   ],
+   "distinguished": true,
+   "proofs": "rejected",
+   "proofFilesWithErrors": [
+    "Spec"
+   ]
+  }
+ ]
+}

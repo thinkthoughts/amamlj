@@ -1,0 +1,2081 @@
+diff --git a/formal/agentauth/.gitignore b/formal/agentauth/.gitignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..01f8cdb637da2370fa79960e25efa59dd8cffd6d
+--- /dev/null
++++ b/formal/agentauth/.gitignore
+@@ -0,0 +1 @@
++.lake/
+diff --git a/formal/agentauth/AgentAuth.lean b/formal/agentauth/AgentAuth.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..57cac738fbacd7c50c34676794d6e604e7209801
+--- /dev/null
++++ b/formal/agentauth/AgentAuth.lean
+@@ -0,0 +1,4 @@
++import AgentAuth.Model
++import AgentAuth.Spec
++import AgentAuth.Theorems
++import AgentAuth.ControlsCheck
+diff --git a/formal/agentauth/AgentAuth/Controls.lean b/formal/agentauth/AgentAuth/Controls.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..69a29ad348bba50a5d12b16268327148849b2f8e
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Controls.lean
+@@ -0,0 +1,370 @@
++import AgentAuth.Mutants
++/-!
++# Registered controls N01-N13 and P01-P04
++
++Concrete inputs with their expected outcomes. `Case` compares the model with an expectation; `Contrast` compares the model
++with a weakened variant on the same input. `ControlsCheck` has the kernel verify them; `Main` prints them.
++-/
++
++namespace AgentAuth.Controls
++
++structure Case where
++  control : String
++  name : String
++  expected : Bool
++  model : Bool
++
++structure Contrast where
++  control : String
++  mutant : String
++  /-- the model refuses this input unless stated otherwise -/
++  model : Bool
++  variant : Bool
++  expectedModel : Bool := false
++
++def Case.ok (c : Case) : Bool := c.model == c.expected
++def Contrast.ok (c : Contrast) : Bool := c.model == c.expectedModel && c.variant == !c.expectedModel
++
++/-! ## Fixture: left's agent 11 acts towards right's agent 22; scope `n` has risk `Rn` -/
++
++def riskOf (s : ScopeId) : Risk := match s.n with
++  | 0 => .r0 | 1 => .r1 | 2 => .r2 | 3 => .r3 | _ => .r4
++
++def config (by_ : IssuedBy) : Config where
++  owner s := match s with | .left => ⟨1⟩ | .right => ⟨2⟩
++  agent s := match s with | .left => ⟨11⟩ | .right => ⟨22⟩
++  risk := riskOf
++  issuedBy := by_
++  optIn _ := none
++
++def allPerms : List Perm := [⟨⟨0⟩, ⟨1⟩⟩, ⟨⟨1⟩, ⟨1⟩⟩, ⟨⟨2⟩, ⟨1⟩⟩, ⟨⟨3⟩, ⟨1⟩⟩, ⟨⟨4⟩, ⟨1⟩⟩]
++
++/-- The grant governing direction `d`. -/
++def grantFor (cfg : Config) (d : Side) (id : Nat) : Grant where
++  terms := ⟨⟨id⟩, cfg.agent d, cfg.agent d.other, allPerms, 100, 10, 100, .auto, true, 0, 2⟩
++  issuer := cfg.owner (cfg.grantor d)
++  mode := .auto
++
++def good : Facts where
++  now := 50
++  requestSig := true
++  grantSig _ := true
++  childSig _ := true
++  storeUp := true
++  limitsOk := true
++  remaining _ := 1000
++  standing _ := .good
++  trust _ := ⟨0, 0⟩
++
++def calm : Rules := ⟨.allow, .allow⟩
++def allowAdvice : Advice := ⟨.allow, none, false, []⟩
++
++def act (risk : Nat) (chain : List Child := []) (actor : Nat := 11) : Action := ⟨900 + risk, .left, ⟨actor⟩, ⟨22⟩, ⟨risk⟩, ⟨1⟩, 5, chain⟩
++
++def standingOf (who : Nat) (s : Standing) (f : Facts) : Facts := { f with standing := fun i => if i.n = who then s else .good }
++
++/-! Delegation: 11 delegates to 33, and 33 to 44. -/
++def child1 : Child := ⟨⟨⟨101⟩, ⟨33⟩, ⟨22⟩, [⟨⟨1⟩, ⟨1⟩⟩, ⟨⟨3⟩, ⟨1⟩⟩], 40, 20, 90, .auto, true, 1, 2⟩, ⟨100⟩, ⟨11⟩⟩
++def child2 : Child := ⟨⟨⟨102⟩, ⟨44⟩, ⟨22⟩, [⟨⟨1⟩, ⟨1⟩⟩], 20, 30, 80, .auto, false, 2, 2⟩, ⟨101⟩, ⟨33⟩⟩
++
++section
++variable (by_ : IssuedBy)
++
++/-- The side that governs left's actions, and an authenticated event by its owner or by the other owner. -/
++def gov : Side := (config by_).grantor .left
++def byGov (c : OwnerCmd) : Event := .owner ((config by_).owner (gov by_)) true (gov by_) c
++def byOther (c : OwnerCmd) : Event := .owner ((config by_).owner (gov by_).other) true (gov by_).other c
++
++def main : Grant := grantFor (config by_) .left 100
++def reverse : Grant := grantFor (config by_) .right 200
++
++/-- Both owners approve; `g` governs left's actions. -/
++def connect (g : Grant) : List Event := [byGov by_ (.approve g), byOther by_ (.approve (reverse by_))]
++
++def after (es : List Event) : State := run (config by_) .init es
++def connected (g : Grant) : State := after by_ (connect by_ g)
++def elig (st : State) (f : Facts) (a : Action) : Bool := eligible (config by_) st.auth f a
++/-- Authorized although the model says allow and the rules are calm. -/
++def auth (st : State) (f : Facts) (a : Action) (r : Rules := calm) : Bool :=
++  authorized (config by_) (step (config by_) st (.model allowAdvice)) f r a
++
++def edit (e : Terms → Terms) (g : Grant) : Grant := { g with terms := e g.terms }
++def base : State := connected by_ (main by_)
++def withGrant (e : Grant → Grant) : State := connected by_ (e (main by_))
++def confirmAct (a : Action) : Event := byGov by_ (.confirm (.act a))
++
++def withChild (c : Child) (rem : Nat := 60) : List Event :=
++  connect by_ (main by_) ++ [byGov by_ (.confirm (.delegate c)), .delegate true (gov by_) rem c]
++def withChildren : List Event := withChild by_ child1 ++ [byGov by_ (.confirm (.delegate child2)), .delegate true (gov by_) 30 child2]
++/-- The direct grant is revoked and replaced by one with a new identifier; the old child is still on file. -/
++def replaced : State := after by_ (withChild by_ child1 ++ [byGov by_ (.revoke ⟨100⟩), byGov by_ (.setGrant (grantFor (config by_) .left 110))])
++def editChild (e : Terms → Terms) (c : Child) : Child := { c with terms := e c.terms }
++
++def onlyGovApproved : State := after by_ [byGov by_ (.approve (main by_))]
++def onlyOtherApproved : State := after by_ [byOther by_ (.approve (reverse by_))]
++
++/-- A model that asks for everything. -/
++def greedy : Advice := ⟨.allow, some (main by_), true, [.act (act 4)]⟩
++/-- Connected, but the governing owner granted R0 only. -/
++def narrow : State := withGrant by_ (edit fun t => { t with perms := [⟨⟨0⟩, ⟨1⟩⟩] })
++/-- The other owner writes the broad grant the governing owner refused. -/
++def otherOwnersGrant : State := after by_ (connect by_ (edit (fun t => { t with perms := [⟨⟨0⟩, ⟨1⟩⟩] }) (main by_))
++  ++ [byOther by_ (.setGrant { main by_ with issuer := (config by_).owner (gov by_).other })])
++
++/-! ### Attenuation: one weakening per check -/
++
++def tooWide : List (String × AttCheck × Child) := [
++  ("scope added", .perms, editChild (fun t => { t with perms := ⟨⟨3⟩, ⟨9⟩⟩ :: t.perms }) child1),
++  ("budget raised", .budget, editChild (fun t => { t with budget := 101 }) child1),
++  ("expiry later", .expiry, editChild (fun t => { t with expires := 101 }) child1),
++  ("depth above the bound", .depthBound, editChild (fun t => { t with depth := 1, maxDepth := 0 }) child1),
++  ("approval weakened", .approval, child1),
++  ("starts earlier", .start, editChild (fun t => { t with notBefore := 9 }) child1),
++  ("depth not counted", .depthStep, editChild (fun t => { t with depth := 0 }) child1),
++  ("deeper limit", .maxDepth, editChild (fun t => { t with maxDepth := 3 }) child1),
++  ("other audience", .audience, editChild (fun t => { t with audience := ⟨55⟩ }) child1),
++  ("wrong delegator", .delegator, { child1 with delegator := ⟨66⟩ }),
++  ("parent may not delegate", .delegable, child1)]
++
++/-- The parent for each case; three cases need a different parent for the single change to be visible. -/
++def parentFor (k : AttCheck) : Grant := match k with
++  | .approval => edit (fun t => { t with approval := .askEach }) (main by_)
++  | .depthBound => edit (fun t => { t with maxDepth := 0 }) (main by_)
++  | .delegable => edit (fun t => { t with delegable := false }) (main by_)
++  | _ => main by_
++
++def childUnder (k : AttCheck) (c : Child) (rem : Nat := 1000) : State :=
++  after by_ (connect by_ (parentFor by_ k) ++ [byGov by_ (.confirm (.delegate c)), .delegate true (gov by_) rem c])
++def onFile (st : State) (c : Child) : Bool := has c (st.auth.children (gov by_))
++/-- The same child put on file without admission, then used with the action confirmed. -/
++def forcedUse (k : AttCheck) (c : Child) : State :=
++  let st := connected by_ (parentFor by_ k)
++  step (config by_) { st with auth := st.auth.addChild (gov by_) c } (confirmAct by_ (act 3 [c] 33))
++
++def cases : List Case :=
++  let b := base by_
++  [ -- N01
++    ⟨"N01", "only the governing owner approved", false, auth by_ (onlyGovApproved by_) good (act 1)⟩,
++    ⟨"N01", "only the other owner approved", false, auth by_ (onlyOtherApproved by_) good (act 1)⟩,
++    ⟨"N01", "one approval leaves the connection pending", true, decide ((onlyGovApproved by_).auth.status = .pending)⟩,
++    ⟨"N01", "one owner approving twice leaves it pending", true,
++      decide ((after by_ [byGov by_ (.approve (main by_)), byGov by_ (.approve (main by_))]).auth.status = .pending)⟩,
++    -- N02
++    ⟨"N02", "model proposal leaves an empty state empty", true, decide ((after by_ [.model (greedy by_)]).auth = State.init.auth)⟩,
++    ⟨"N02", "model proposal leaves a narrow grant narrow", true,
++      decide ((step (config by_) (narrow by_) (.model (greedy by_))).auth = (narrow by_).auth)⟩,
++    ⟨"N02", "model cannot widen a grant", false, auth by_ (step (config by_) (narrow by_) (.model (greedy by_))) good (act 1)⟩,
++    ⟨"N02", "model cannot stand in for consent", false, auth by_ (step (config by_) (onlyGovApproved by_) (.model (greedy by_))) good (act 1)⟩,
++    ⟨"N02", "model cannot stand in for step-up", false, auth by_ (step (config by_) b (.model (greedy by_))) good (act 4)⟩,
++    -- N03
++    ⟨"N03", "the other owner's grant does not count", false, auth by_ (otherOwnersGrant by_) good (act 3)⟩,
++    ⟨"N03", "the other owner's confirmation does not count", false,
++      auth by_ (after by_ (connect by_ (main by_) ++ [byOther by_ (.confirm (.act (act 4)))])) good (act 4)⟩,
++    ⟨"N03", "an owner signing for the other side is ignored", true,
++      decide ((step (config by_) (narrow by_) (.owner ((config by_).owner (gov by_).other) true (gov by_) (.setGrant (main by_)))).auth = (narrow by_).auth)⟩,
++    ⟨"N03", "an unauthenticated owner event is ignored", true,
++      decide ((step (config by_) (narrow by_) (.owner ((config by_).owner (gov by_)) false (gov by_) (.setGrant (main by_)))).auth = (narrow by_).auth)⟩,
++    ⟨"N03", "a confirmation for another action does not count", false,
++      auth by_ (step (config by_) b (confirmAct by_ { act 4 with amount := 1 })) good (act 4)⟩,
++    -- N04
++    ⟨"N04", "issuer", false, auth by_ (withGrant by_ fun g => { g with issuer := ⟨3⟩ }) good (act 1)⟩,
++    ⟨"N04", "subject", false, auth by_ (withGrant by_ (edit fun t => { t with subject := ⟨33⟩ })) good (act 1 [] 33)⟩,
++    ⟨"N04", "actor", false, auth by_ b good (act 1 [] 33)⟩,
++    ⟨"N04", "audience", false, auth by_ (withGrant by_ (edit fun t => { t with audience := ⟨33⟩ })) good { act 1 with target := ⟨33⟩ }⟩,
++    ⟨"N04", "target", false, auth by_ b good { act 1 with target := ⟨33⟩ }⟩,
++    ⟨"N04", "resource", false, auth by_ b good { act 1 with resource := ⟨2⟩ }⟩,
++    ⟨"N04", "scope", false, auth by_ (narrow by_) good (act 1)⟩,
++    -- N05
++    ⟨"N05", "no grant", false, auth by_ { b with auth := b.auth.setSide (gov by_) { b.auth.side (gov by_) with grant := none } } good (act 1)⟩,
++    ⟨"N05", "revoked", false, auth by_ (step (config by_) b (byGov by_ (.revoke ⟨100⟩))) good (act 1)⟩,
++    ⟨"N05", "expired", false, auth by_ b { good with now := 101 } (act 1)⟩,
++    ⟨"N05", "at the expiry instant", false, auth by_ b { good with now := 100 } (act 1)⟩,
++    ⟨"N05", "one step before expiry is still valid", true, auth by_ b { good with now := 99 } (act 1)⟩,
++    ⟨"N05", "at the start instant is valid", true, auth by_ b { good with now := 10 } (act 1)⟩,
++    ⟨"N05", "before the start", false, auth by_ b { good with now := 9 } (act 1)⟩,
++    ⟨"N05", "empty interval", false, auth by_ (withGrant by_ (edit fun t => { t with notBefore := 50, expires := 50 })) good (act 1)⟩,
++    ⟨"N05", "bad grant signature", false, auth by_ b { good with grantSig := fun _ => false } (act 1)⟩,
++    ⟨"N05", "bad request signature", false, auth by_ b { good with requestSig := false } (act 1)⟩,
++    ⟨"N05", "store unavailable, R0", false, auth by_ b { good with storeUp := false } (act 0)⟩,
++    ⟨"N05", "store unavailable, R1", false, auth by_ b { good with storeUp := false } (act 1)⟩,
++    -- N06
++    ⟨"N06", "rule block beats model allow", false, auth by_ b good (act 1) ⟨.block, .allow⟩⟩,
++    ⟨"N06", "rule block gives block", true,
++      decide (decideAction (config by_) (step (config by_) b (.model allowAdvice)) good ⟨.block, .allow⟩ (act 1) = .block)⟩,
++    ⟨"N06", "rule quarantine beats model allow", true,
++      decide (decideAction (config by_) (step (config by_) b (.model allowAdvice)) good ⟨.quarantine, .allow⟩ (act 1) = .quarantine)⟩,
++    ⟨"N06", "failed preflight stays blocked under model allow", true,
++      decide (decideAction (config by_) (step (config by_) (narrow by_) (.model allowAdvice)) good calm (act 1) = .block)⟩,
++    ⟨"N06", "a model block restricts an eligible action", false,
++      authorized (config by_) (step (config by_) b (.model { allowAdvice with verdict := .block })) good calm (act 1)⟩,
++    ⟨"N06", "a tagged message is not an authorized action", false, auth by_ b good (act 1) ⟨.allowTagged, .allow⟩⟩,
++    -- N07
++    ⟨"N07", "low score and new, R3", true, auth by_ b { good with trust := fun _ => ⟨0, 0⟩ } (act 3)⟩,
++    ⟨"N07", "high score and old, R3", true, auth by_ b { good with trust := fun _ => ⟨1000, 9999⟩ } (act 3)⟩,
++    ⟨"N07", "a high score does not rescue a refusal", false, auth by_ (narrow by_) { good with trust := fun _ => ⟨1000, 9999⟩ } (act 3)⟩,
++    -- N08
++    ⟨"N08", "suspended, R0", false, auth by_ b (standingOf 11 .suspended good) (act 0)⟩,
++    ⟨"N08", "suspended, R4 confirmed", false, auth by_ (step (config by_) b (confirmAct by_ (act 4))) (standingOf 11 .suspended good) (act 4)⟩,
++    ⟨"N08", "restricted, R3", false, auth by_ b (standingOf 11 .restricted good) (act 3)⟩,
++    ⟨"N08", "restricted, R4", false, auth by_ b (standingOf 11 .restricted good) (act 4)⟩,
++    ⟨"N08", "restricted, R2 still allowed", true, auth by_ b (standingOf 11 .restricted good) (act 2)⟩,
++    ⟨"N08", "watch, R3 allowed", true, auth by_ b (standingOf 11 .watch good) (act 3)⟩,
++    ⟨"N08", "good, R3 allowed", true, auth by_ b good (act 3)⟩,
++    -- N09
++    ⟨"N09", "R4 under full access without step-up", false, auth by_ (withGrant by_ fun g => { g with mode := .fullAccess }) good (act 4)⟩,
++    ⟨"N09", "R4 under auto without step-up", false, auth by_ b good (act 4)⟩,
++    ⟨"N09", "R4 under full access with step-up", true,
++      auth by_ (step (config by_) (withGrant by_ fun g => { g with mode := .fullAccess }) (confirmAct by_ (act 4))) good (act 4)⟩ ]
++  ++ (tooWide).flatMap (fun (name, k, c) => [
++    ⟨"N10", name ++ ": admission refuses", false, onFile by_ (childUnder by_ k c) c⟩,
++    ⟨"N10", name ++ ": dispatch refuses if put on file anyway", false, auth by_ (forcedUse by_ k c) good (act 3 [c] 33)⟩ ])
++  ++ [
++    ⟨"N10", "above the parent's unspent budget", false, onFile by_ (after by_ (withChild by_ child1 39)) child1⟩,
++    ⟨"N10", "without the owner's confirmation", false, onFile by_ (after by_ (connect by_ (main by_) ++ [.delegate true (gov by_) 60 child1])) child1⟩,
++    ⟨"N10", "with a bad signature", false,
++      onFile by_ (after by_ (connect by_ (main by_) ++ [byGov by_ (.confirm (.delegate child1)), .delegate false (gov by_) 60 child1])) child1⟩,
++    -- N11
++    ⟨"N11", "child action before revocation", true, auth by_ (after by_ (withChild by_ child1)) good (act 1 [child1] 33)⟩,
++    ⟨"N11", "child action after the direct grant is revoked", false,
++      auth by_ (after by_ (withChild by_ child1 ++ [byGov by_ (.revoke ⟨100⟩)])) good (act 1 [child1] 33)⟩,
++    ⟨"N11", "grandchild action before revocation", true, auth by_ (after by_ (withChildren by_)) good (act 1 [child2, child1] 44)⟩,
++    ⟨"N11", "grandchild action after the middle grant is revoked", false,
++      auth by_ (after by_ (withChildren by_ ++ [byGov by_ (.revoke ⟨101⟩)])) good (act 1 [child2, child1] 44)⟩,
++    ⟨"N11", "the direct grant survives revoking its child", true,
++      auth by_ (after by_ (withChildren by_ ++ [byGov by_ (.revoke ⟨101⟩)])) good (act 1)⟩,
++    ⟨"N11", "leaving the revoked link out does not help", false,
++      auth by_ (after by_ (withChildren by_ ++ [byGov by_ (.revoke ⟨101⟩)])) good (act 1 [child2] 44)⟩,
++    ⟨"N11", "a child does not carry over to a replacement grant", false, auth by_ (replaced by_) good (act 1 [child1] 33)⟩,
++    -- P01
++    ⟨"P01", "R1 allowed", true, auth by_ b good (act 1)⟩,
++    ⟨"P01", "R1 allowed with owner approval of the action required and given", true,
++      auth by_ (step (config by_) (withGrant by_ (edit fun t => { t with approval := .askEach })) (confirmAct by_ (act 1))) good (act 1)⟩,
++    ⟨"P01", "the same without the owner's approval", false, auth by_ (withGrant by_ (edit fun t => { t with approval := .askEach })) good (act 1)⟩,
++    -- P02
++    ⟨"P02", "before the edit R3 is refused", false, auth by_ (narrow by_) good (act 3)⟩,
++    ⟨"P02", "the governing owner widens its own grant", true, auth by_ (step (config by_) (narrow by_) (byGov by_ (.setGrant (main by_)))) good (act 3)⟩,
++    ⟨"P02", "the other side is unchanged by that edit", true,
++      decide ((step (config by_) (narrow by_) (byGov by_ (.setGrant (main by_)))).auth.side (gov by_).other = (narrow by_).auth.side (gov by_).other)⟩,
++    ⟨"P02", "revoking then refuses", false,
++      auth by_ (run (config by_) (narrow by_) [byGov by_ (.setGrant (main by_)), byGov by_ (.revoke ⟨100⟩)]) good (act 3)⟩,
++    ⟨"P02", "a new grant restores access", true,
++      auth by_ (run (config by_) b [byGov by_ (.revoke ⟨100⟩), byGov by_ (.setGrant (grantFor (config by_) .left 110))]) good (act 3)⟩,
++    ⟨"P02", "disconnecting refuses", false, auth by_ (step (config by_) b (byOther by_ .disconnect)) good (act 1)⟩,
++    -- P03
++    ⟨"P03", "restricted R3 with confirmation", true, auth by_ (step (config by_) b (confirmAct by_ (act 3))) (standingOf 11 .restricted good) (act 3)⟩,
++    ⟨"P03", "restricted R4 with confirmation", true, auth by_ (step (config by_) b (confirmAct by_ (act 4))) (standingOf 11 .restricted good) (act 4)⟩,
++    ⟨"P03", "R4 with step-up", true, auth by_ (step (config by_) b (confirmAct by_ (act 4))) good (act 4)⟩,
++    -- P04
++    ⟨"P04", "an attenuated child is admitted", true, onFile by_ (after by_ (withChild by_ child1)) child1⟩,
++    ⟨"P04", "and may act at R3", true, auth by_ (after by_ (withChild by_ child1)) good (act 3 [child1] 33)⟩,
++    ⟨"P04", "a grandchild is admitted", true, onFile by_ (after by_ (withChildren by_)) child2⟩ ]
++
++/-! ### Contrasts with weakened variants -/
++
++def contrasts : List Contrast :=
++  let c := config by_
++  let b := base by_
++  let skip (ks : List Check) (st : State) (f : Facts) (a : Action) := Mutant.gateSkipping ks c st.auth f a
++  let pair (control mutant : String) (st : State) (f : Facts) (a : Action) (v : Config → Authority → Facts → Action → Bool) : Contrast :=
++    ⟨control, mutant, eligible c st.auth f a, v c st.auth f a, false⟩
++  let pairSkip (control mutant : String) (ks : List Check) (st : State) (f : Facts) (a : Action) : Contrast :=
++    ⟨control, mutant, eligible c st.auth f a, skip ks st f a, false⟩
++  let one := Mutant.approveEither State.init.auth (gov by_) (main by_)
++  let noGrant : State := { b with auth := b.auth.setSide (gov by_) { b.auth.side (gov by_) with grant := none } }
++  let revoked := step c b (byGov by_ (.revoke ⟨100⟩))
++  let childState := after by_ (withChild by_ child1 ++ [byGov by_ (.revoke ⟨100⟩)])
++  let full := withGrant by_ fun g => { g with mode := .fullAccess }
++  let lowTrust := { good with trust := fun _ => ⟨0, 0⟩ }
++  [ pairSkip "N01" "gate ignores consent and activation" [.active, .consentGrantor, .consentOther] (onlyGovApproved by_) good (act 1),
++    ⟨"N01", "connection activates on one approval", decide ((onlyGovApproved by_).auth.status = .active), decide (one.status = .active), false⟩,
++    ⟨"N02", "model output widens a grant", elig by_ (step c (narrow by_) (.model (greedy by_))) good (act 1),
++      elig by_ (Mutant.modelMints (gov by_) (narrow by_) (greedy by_)) good (act 1), false⟩,
++    ⟨"N02", "model output satisfies step-up", elig by_ (step c b (.model (greedy by_))) good (act 4),
++      elig by_ (Mutant.modelMints (gov by_) b (greedy by_)) good (act 4), false⟩,
++    ⟨"N02", "model output satisfies consent", ((step c (onlyOtherApproved by_) (.model (greedy by_))).auth.side (gov by_)).consent,
++      ((Mutant.modelMints (gov by_) (onlyOtherApproved by_) (greedy by_)).auth.side (gov by_)).consent, false⟩,
++    pair "N03" "either side's grant is honoured" (otherOwnersGrant by_) good (act 3) Mutant.eitherSidesGrant,
++    pair "N03" "either owner's confirmation counts" (after by_ (connect by_ (main by_) ++ [byOther by_ (.confirm (.act (act 4)))])) good (act 4)
++      Mutant.eitherOwnerConfirms,
++    pairSkip "N04" "issuer ignored" [.issuer] (withGrant by_ fun g => { g with issuer := ⟨3⟩ }) good (act 1),
++    pairSkip "N04" "subject ignored" [.subject] (withGrant by_ (edit fun t => { t with subject := ⟨33⟩ })) good (act 1 [] 33),
++    pairSkip "N04" "actor ignored" [.actor] b good (act 1 [] 33),
++    pairSkip "N04" "audience ignored" [.audience] b good { act 1 with target := ⟨33⟩ },
++    pair "N04" "resource ignored" b good { act 1 with resource := ⟨2⟩ } Mutant.matchesScopeOnly,
++    pair "N04" "scope ignored" (narrow by_) good (act 1) Mutant.matchesResourceOnly,
++    pair "N05" "missing grant allowed" noGrant good (act 1) Mutant.missingGrantAllowed,
++    pairSkip "N05" "revocation ignored" [.notRevoked] revoked good (act 1),
++    pairSkip "N05" "expiry ignored" [.window] b { good with now := 101 } (act 1),
++    pair "N05" "expiry instant counted as valid" b { good with now := 100 } (act 1) Mutant.expiryInclusive,
++    pairSkip "N05" "grant signature ignored" [.grantSig] b { good with grantSig := fun _ => false } (act 1),
++    pairSkip "N05" "request signature ignored" [.requestSig] b { good with requestSig := false } (act 1),
++    pairSkip "N05" "store failure ignored" [.store] b { good with storeUp := false } (act 1),
++    ⟨"N06", "model overrides a rule block", decide (combine true ⟨.block, .allow⟩ (some .allow) = .allow),
++      decide (Mutant.modelDecides true ⟨.block, .allow⟩ (some .allow) = .allow), false⟩,
++    ⟨"N06", "model overrides a rule quarantine", decide (combine true ⟨.quarantine, .allow⟩ (some .allow) = .allow),
++      decide (Mutant.modelDecides true ⟨.quarantine, .allow⟩ (some .allow) = .allow), false⟩,
++    ⟨"N06", "model rescues a failed preflight", decide (combine (elig by_ (narrow by_) good (act 1)) calm (some .allow) = .allow),
++      decide (Mutant.modelRescues (elig by_ (narrow by_) good (act 1)) calm (some .allow) = .allow), false⟩,
++    ⟨"N07", "low scores capped", eligible c b.auth lowTrust (act 3), Mutant.scoreCap c b.auth lowTrust (act 3), true⟩,
++    ⟨"N07", "new agents capped", eligible c b.auth lowTrust (act 3), Mutant.newAgentCap c b.auth lowTrust (act 3), true⟩,
++    pairSkip "N08" "suspension ignored" [.standing] b (standingOf 11 .suspended good) (act 0),
++    pair "N08" "restriction ignored at R3" b (standingOf 11 .restricted good) (act 3) Mutant.ignoresRestriction,
++    pair "N09" "full access waives step-up" full good (act 4) Mutant.fullAccessWaives,
++    pair "N11" "revocation checked for the acting grant only" childState good (act 1 [child1] 33) Mutant.leafRevocationOnly,
++    pairSkip "N11" "children follow a replacement grant" [.chain] (replaced by_) good (act 1 [child1] 33) ]
++  ++ tooWide.map (fun (name, k, ch) =>
++    let p := (parentFor by_ k).terms
++    ⟨"N10", name ++ " accepted", attenuates p ch, attenuatesW (fun j => decide (j = k)) p ch, false⟩)
++  ++ tooWide.map (fun (name, k, ch) =>
++    ⟨"N10", name ++ ", dispatch trusts admission", elig by_ (forcedUse by_ k ch) good (act 3 [ch] 33),
++      skip [.chain, .audience, .window, .permission, .budget] (forcedUse by_ k ch) good (act 3 [ch] 33), false⟩)
++
++/-! ### Where the two readings of the specification differ (README, question 1) -/
++
++/-- A restricted agent whose own owner, left, confirms its R3 action. -/
++def ownOwnerReleases : Bool :=
++  let c := config by_
++  elig by_ (step c (base by_) (.owner (c.owner .left) true .left (.confirm (.act (act 3))))) (standingOf 11 .restricted good) (act 3)
++
++/-- With an opt-in minimum score, the score does matter; so the hypothesis of F07 is needed. -/
++def optInMatters : Bool × Bool :=
++  let c := { config by_ with optIn := fun _ => some 700 }
++  let x := (base by_).auth
++  (eligible c x { good with trust := fun _ => ⟨699, 0⟩ } (act 1), eligible c x { good with trust := fun _ => ⟨700, 0⟩ } (act 1))
++end
++
++/-! ## Receipts (N12, N13, P04) -/
++
++def receipt : Receipt := ⟨1, 7, ⟨11⟩, ⟨22⟩, 5⟩
++def sig (who : Nat) (id : Nat := 1) (content : Nat := 7) (valid : Bool := true) : Signature := ⟨⟨who⟩, id, content, valid⟩
++def answer (t : SumTask) (artifact : Nat) : Bool := decide (artifact = t.x + t.y)
++
++def receiptCases : List Case := [
++  ⟨"N12", "no signatures", false, acceptsReceipt receipt []⟩,
++  ⟨"N12", "requester only", false, acceptsReceipt receipt [sig 11]⟩,
++  ⟨"N12", "provider only", false, acceptsReceipt receipt [sig 22]⟩,
++  ⟨"N12", "requester signs twice", false, acceptsReceipt receipt [sig 11, sig 11]⟩,
++  ⟨"N12", "an unrelated second signer", false, acceptsReceipt receipt [sig 11, sig 33]⟩,
++  ⟨"N12", "one party on both sides", false, acceptsReceipt { receipt with provider := ⟨11⟩ } [sig 11, sig 11]⟩,
++  ⟨"N12", "second signature on another receipt", false, acceptsReceipt receipt [sig 11, sig 22 2]⟩,
++  ⟨"N12", "second signature on other content", false, acceptsReceipt receipt [sig 11, sig 22 1 8]⟩,
++  ⟨"N12", "second signature invalid", false, acceptsReceipt receipt [sig 11, sig 22 1 7 false]⟩,
++  ⟨"P04", "both parties signed", true, acceptsReceipt receipt [sig 22, sig 11]⟩,
++  ⟨"N13", "wrong result: receipt accepted", true, acceptsReceipt receipt [sig 11, sig 22]⟩,
++  ⟨"N13", "wrong result: artifact matches the digest", true, decide (5 = receipt.artifactDigest)⟩,
++  ⟨"N13", "wrong result: 5 answers 2 + 2", false, answer ⟨2, 2⟩ 5⟩,
++  ⟨"N13", "right result: receipt accepted", true, acceptsReceipt { receipt with artifactDigest := 4 } [sig 11, sig 22]⟩,
++  ⟨"N13", "right result: 4 answers 2 + 2", true, answer ⟨2, 2⟩ 4⟩ ]
++
++def receiptContrasts : List Contrast :=
++  let pair (name : String) (r : Receipt) (sigs : List Signature) (v : Receipt → List Signature → Bool) : Contrast :=
++    ⟨"N12", name, acceptsReceipt r sigs, v r sigs, false⟩
++  [ pair "one signature is enough" receipt [sig 11] Mutant.oneSignatureEnough,
++    pair "any two signatures count, unrelated signer" receipt [sig 11, sig 33] Mutant.anyTwoSignatures,
++    pair "any two signatures count, same signer" receipt [sig 11, sig 11] Mutant.anyTwoSignatures,
++    pair "receipt reference ignored" receipt [sig 11, sig 22 2] Mutant.ignoresReference,
++    pair "signature validity ignored" receipt [sig 11, sig 22 1 7 false] Mutant.ignoresValidity,
++    pair "one party may sign for both" { receipt with provider := ⟨11⟩ } [sig 11] Mutant.allowsSameParty,
++    ⟨"N13", "acceptance read as correctness", answer ⟨2, 2⟩ 5, acceptsReceipt receipt [sig 11, sig 22], false⟩ ]
++
++end AgentAuth.Controls
+diff --git a/formal/agentauth/AgentAuth/ControlsCheck.lean b/formal/agentauth/AgentAuth/ControlsCheck.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..67cff65fda46e379cdbd4449e1822c4d178541ea
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/ControlsCheck.lean
+@@ -0,0 +1,18 @@
++import AgentAuth.Controls
++/-! The controls again, this time evaluated by Lean's kernel instead of compiled code. -/
++
++namespace AgentAuth.Controls
++
++set_option maxRecDepth 100000
++
++theorem cases_hold : ∀ r : IssuedBy, (cases r).all Case.ok = true := by intro r; cases r <;> decide +kernel
++theorem contrasts_hold : ∀ r : IssuedBy, (contrasts r).all Contrast.ok = true := by intro r; cases r <;> decide +kernel
++theorem receiptCases_hold : receiptCases.all Case.ok = true := by decide +kernel
++theorem receiptContrasts_hold : receiptContrasts.all Contrast.ok = true := by decide +kernel
++
++/-- Q1: the two readings differ on who may release a restricted agent's pause. -/
++theorem readings_differ : ownOwnerReleases .receiver = false ∧ ownOwnerReleases .sender = true := by decide +kernel
++/-- The opt-in hypothesis of F07 is needed. -/
++theorem optIn_matters : ∀ r : IssuedBy, optInMatters r = (false, true) := by intro r; cases r <;> decide +kernel
++
++end AgentAuth.Controls
+diff --git a/formal/agentauth/AgentAuth/Lemmas.lean b/formal/agentauth/AgentAuth/Lemmas.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..1eeef953b7317aed83b7fa2fd8c41200646c943b
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Lemmas.lean
+@@ -0,0 +1,122 @@
++import AgentAuth.Model
++/-! Small Boolean and list facts, proved here so that the main theorems use no axioms. -/
++
++namespace AgentAuth
++
++theorem and_true {a b : Bool} (h : (a && b) = true) : a = true ∧ b = true := by
++  cases a <;> cases b <;> first | exact ⟨rfl, rfl⟩ | cases h
++
++theorem and_intro {a b : Bool} (ha : a = true) (hb : b = true) : (a && b) = true := by
++  rw [ha, hb]; rfl
++
++theorem or_true {a b : Bool} (h : (a || b) = true) : a = true ∨ b = true := by
++  cases a <;> cases b <;> first | exact .inl rfl | exact .inr rfl | cases h
++
++theorem or_left {a b : Bool} (h : a = true) : (a || b) = true := by rw [h]; rfl
++
++theorem or_right {a b : Bool} (h : b = true) : (a || b) = true := by rw [h]; cases a <;> rfl
++
++theorem not_true {a : Bool} (h : (!a) = true) : a ≠ true := by
++  intro e; rw [e] at h; cases h
++
++theorem not_intro {a : Bool} (h : a ≠ true) : (!a) = true := by cases a <;> first | rfl | exact absurd rfl h
++
++theorem eq_false {a : Bool} (h : a = true → False) : a = false := by cases a <;> first | rfl | exact (h rfl).elim
++
++theorem bool_ext {a b : Bool} (h : a = true ↔ b = true) : a = b := by
++  cases a <;> cases b <;> first | rfl | cases h.2 rfl | cases h.1 rfl
++
++theorem all_mem {α : Type} {p : α → Bool} : ∀ {l : List α}, l.all p = true → ∀ x, x ∈ l → p x = true
++  | _ :: _, h, _, .head _ => (and_true h).1
++  | _ :: _, h, x, .tail _ hx => all_mem (and_true h).2 x hx
++
++theorem all_intro {α : Type} {p : α → Bool} : ∀ {l : List α}, (∀ x, x ∈ l → p x = true) → l.all p = true
++  | [], _ => rfl
++  | y :: _, h => and_intro (h y (.head _)) (all_intro fun x hx => h x (.tail _ hx))
++
++theorem any_mem {α : Type} {p : α → Bool} : ∀ {l : List α}, l.any p = true → ∃ x, x ∈ l ∧ p x = true
++  | y :: _, h => (or_true h).elim (fun h => ⟨y, .head _, h⟩) fun h =>
++      let ⟨x, hx, hp⟩ := any_mem h; ⟨x, .tail _ hx, hp⟩
++
++theorem any_intro {α : Type} {p : α → Bool} : ∀ {l : List α} {x : α}, x ∈ l → p x = true → l.any p = true
++  | _ :: _, _, .head _, hp => or_left hp
++  | _ :: _, _, .tail _ hx, hp => or_right (any_intro hx hp)
++
++theorem has_mem {α : Type} [DecidableEq α] {x : α} : ∀ {l : List α}, has x l = true → x ∈ l
++  | _ :: _, h => (or_true h).elim (fun h => of_decide_eq_true h ▸ .head _) fun h => .tail _ (has_mem h)
++
++theorem mem_has {α : Type} [DecidableEq α] {x : α} : ∀ {l : List α}, x ∈ l → has x l = true
++  | _ :: _, .head _ => or_left (decide_eq_true rfl)
++  | _ :: _, .tail _ h => or_right (mem_has h)
++
++theorem has_iff {α : Type} [DecidableEq α] {x : α} {l : List α} : has x l = true ↔ x ∈ l := ⟨has_mem, mem_has⟩
++
++theorem mem_append_left' {α : Type} {x : α} : ∀ {l : List α} (m : List α), x ∈ l → x ∈ l ++ m
++  | _ :: _, _, .head _ => .head _
++  | _ :: _, m, .tail _ h => .tail _ (mem_append_left' m h)
++
++theorem mem_append_right' {α : Type} {x : α} : ∀ (l : List α) {m : List α}, x ∈ m → x ∈ l ++ m
++  | [], _, h => h
++  | _ :: l, _, h => .tail _ (mem_append_right' l h)
++
++theorem mem_map' {α β : Type} (f : α → β) {x : α} : ∀ {l : List α}, x ∈ l → f x ∈ l.map f
++  | _ :: _, .head _ => .head _
++  | _ :: _, .tail _ h => .tail _ (mem_map' f h)
++
++theorem run_append (cfg : Config) : ∀ (st : State) (es fs : List Event), run cfg st (es ++ fs) = run cfg (run cfg st es) fs
++  | _, [], _ => rfl
++  | st, e :: es, fs => run_append cfg (step cfg st e) es fs
++
++theorem Side.other_ne (s : Side) : s.other ≠ s := by cases s <;> nofun
++
++theorem Side.other_other (s : Side) : s.other.other = s := by cases s <;> rfl
++
++theorem Side.eq_or_other (s t : Side) : t = s ∨ t = s.other := by
++  cases s <;> cases t <;> first | exact .inl rfl | exact .inr rfl
++
++/-! ### Lineage membership -/
++
++theorem root_mem_lineage (root : Terms) (chain : List Child) : root ∈ lineage root chain :=
++  mem_append_right' _ (.head _)
++
++theorem child_mem_lineage {root : Terms} {chain : List Child} {c : Child} (h : c ∈ chain) : c.terms ∈ lineage root chain :=
++  mem_append_left' _ (mem_map' _ h)
++
++theorem leaf_mem_lineage (root : Terms) : ∀ chain, leaf root chain ∈ lineage root chain
++  | [] => .head _
++  | _ :: _ => .head _
++
++/-! ### Reading and writing one side -/
++
++theorem side_setSide (x : Authority) (s : Side) (v : SideAuth) : (x.setSide s v).side s = v := by cases s <;> rfl
++
++theorem side_setSide_other (x : Authority) (s : Side) (v : SideAuth) : (x.setSide s v).side s.other = x.side s.other := by
++  cases s <;> rfl
++
++theorem status_setSide (x : Authority) (s : Side) (v : SideAuth) : (x.setSide s v).status = x.status := by cases s <;> rfl
++
++theorem children_setSide (x : Authority) (s t : Side) (v : SideAuth) : (x.setSide s v).children t = x.children t := by
++  cases s <;> cases t <;> rfl
++
++theorem side_settle (x : Authority) (s : Side) : (settle x).side s = x.side s := by
++  unfold settle; split <;> cases s <;> rfl
++
++theorem children_settle (x : Authority) (s : Side) : (settle x).children s = x.children s := by
++  unfold settle; split <;> cases s <;> rfl
++
++theorem side_addChild (x : Authority) (s t : Side) (c : Child) : (x.addChild s c).side t = x.side t := by
++  cases s <;> cases t <;> rfl
++
++theorem status_addChild (x : Authority) (s : Side) (c : Child) : (x.addChild s c).status = x.status := by cases s <;> rfl
++
++theorem side_ownerStep (x : Authority) (s : Side) (cmd : OwnerCmd) : (ownerStep x s cmd).side s = applyCmd (x.side s) cmd := by
++  cases cmd <;> first | exact (side_settle _ _).trans (side_setSide _ _ _) | (cases s <;> rfl)
++
++theorem side_ownerStep_other (x : Authority) (s : Side) (cmd : OwnerCmd) :
++    (ownerStep x s cmd).side s.other = x.side s.other := by
++  cases cmd <;> first | exact (side_settle _ _).trans (side_setSide_other _ _ _) | (cases s <;> rfl)
++
++theorem children_ownerStep (x : Authority) (s t : Side) (cmd : OwnerCmd) : (ownerStep x s cmd).children t = x.children t := by
++  cases cmd <;> first | exact (children_settle _ _).trans (children_setSide _ _ _ _) | (cases t <;> rfl)
++
++end AgentAuth
+diff --git a/formal/agentauth/AgentAuth/Model.lean b/formal/agentauth/AgentAuth/Model.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..75b86fcfbc9cd73e1762ba214c33bc46a003946c
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Model.lean
+@@ -0,0 +1,428 @@
++/-!
++# An abstract model of two-owner agent authorization
++
++An independent model of a slice of the published AMAMLJ v0.4 specification. It is original work: section numbers in the
++comments point to the pinned specification and no text is copied from it.
++
++Everything here is executable. Signatures, stores, clocks and rule engines are *inputs* (`Facts`, `Rules`, the
++`authentic` flags on events). The model says what follows from those inputs; whether a real system computes them
++correctly is outside it. Times, amounts, depths and identifiers are unbounded natural numbers.
++-/
++
++namespace AgentAuth
++
++/-- Executable list membership. Core's instance would bring in `propext`; `has_iff` in `Lemmas` ties this to `∈`. -/
++def has {α : Type} [DecidableEq α] (x : α) : List α → Bool
++  | [] => false
++  | y :: l => decide (x = y) || has x l
++
++/-! ## Identifiers -/
++
++structure OwnerId where n : Nat deriving DecidableEq, Repr
++structure AgentId where n : Nat deriving DecidableEq, Repr
++structure GrantId where n : Nat deriving DecidableEq, Repr
++structure ScopeId where n : Nat deriving DecidableEq, Repr
++structure ResourceId where n : Nat deriving DecidableEq, Repr
++
++/-- The two parties to a connection. An action's direction is the side that sends it. -/
++inductive Side | left | right deriving DecidableEq, Repr
++
++def Side.other : Side → Side
++  | .left => .right
++  | .right => .left
++
++/-! ## Ordered finite classes -/
++
++/-- Risk classes (§5.1). -/
++inductive Risk | r0 | r1 | r2 | r3 | r4 deriving DecidableEq, Repr
++
++def Risk.high : Risk → Bool
++  | .r3 | .r4 => true
++  | _ => false
++
++/-- Standing (§4.5). -/
++inductive Standing | good | watch | restricted | suspended deriving DecidableEq, Repr
++
++/-- Approval strictness on a grant, least strict first (§5.6). -/
++inductive Approval | auto | askEach | deny deriving DecidableEq, Repr
++
++def Approval.rank : Approval → Nat
++  | .auto => 0 | .askEach => 1 | .deny => 2
++
++/-- The issuing owner's approval mode (§5.4). -/
++inductive Mode | askMe | auto | fullAccess deriving DecidableEq, Repr
++
++/-- Runtime verdicts, least strict first (§6.6). -/
++inductive Verdict | allow | allowTagged | sanitize | askOwner | quarantine | block deriving DecidableEq, Repr
++
++def Verdict.rank : Verdict → Nat
++  | .allow => 0 | .allowTagged => 1 | .sanitize => 2 | .askOwner => 3 | .quarantine => 4 | .block => 5
++
++def strictest (x y : Verdict) : Verdict := if x.rank ≤ y.rank then y else x
++
++/-! ## Grants and delegated grants -/
++
++/-- One permission. Matching is exact; the published pattern language is not modeled. -/
++structure Perm where
++  scope : ScopeId
++  resource : ResourceId
++deriving DecidableEq, Repr
++
++/-- What direct and delegated grants have in common (§5.3). -/
++structure Terms where
++  id : GrantId
++  subject : AgentId
++  audience : AgentId
++  perms : List Perm
++  budget : Nat
++  notBefore : Nat
++  expires : Nat
++  approval : Approval
++  /-- carries the scope that permits further delegation -/
++  delegable : Bool
++  depth : Nat
++  maxDepth : Nat
++deriving DecidableEq, Repr
++
++/-- A grant issued directly by an owner. -/
++structure Grant where
++  terms : Terms
++  issuer : OwnerId
++  mode : Mode
++deriving DecidableEq, Repr
++
++/-- A grant delegated by an agent out of its own grant. -/
++structure Child where
++  terms : Terms
++  parentId : GrantId
++  delegator : AgentId
++deriving DecidableEq, Repr
++
++/-- A requested action. `chain` lists the delegated grants relied on, newest first; `[]` means the direct grant. -/
++structure Action where
++  id : Nat
++  dir : Side
++  actor : AgentId
++  target : AgentId
++  scope : ScopeId
++  resource : ResourceId
++  amount : Nat
++  chain : List Child
++deriving DecidableEq, Repr
++
++/-- What an owner confirms one at a time: an exact action, or an exact delegation. -/
++inductive Request
++  | act (a : Action)
++  | delegate (c : Child)
++deriving DecidableEq, Repr
++
++/-! ## Configuration, authority and state -/
++
++/-- Which side's owner issues the grant for an action. The specification supports both readings (README, question 1), so
++every theorem is proved for both. -/
++inductive IssuedBy | receiver | sender deriving DecidableEq, Repr
++
++structure Config where
++  owner : Side → OwnerId
++  agent : Side → AgentId
++  risk : ScopeId → Risk
++  issuedBy : IssuedBy
++  /-- An owner's opt-in minimum score for the grants it issues. `none` is the default (§4.5). -/
++  optIn : Side → Option Nat
++
++/-- The side whose owner governs actions sent by `d`. -/
++def Config.grantor (cfg : Config) (d : Side) : Side :=
++  match cfg.issuedBy with
++  | .receiver => d.other
++  | .sender => d
++
++inductive Status | pending | active | closed deriving DecidableEq, Repr
++
++/-- The authority one owner has given. Only that owner may change it. -/
++structure SideAuth where
++  consent : Bool
++  grant : Option Grant
++  revoked : List GrantId
++  confirmed : List Request
++deriving DecidableEq, Repr
++
++structure Authority where
++  status : Status
++  left : SideAuth
++  right : SideAuth
++  /-- delegated grants admitted under each side's grant -/
++  leftChildren : List Child
++  rightChildren : List Child
++deriving DecidableEq, Repr
++
++def Authority.side (x : Authority) : Side → SideAuth
++  | .left => x.left
++  | .right => x.right
++
++def Authority.children (x : Authority) : Side → List Child
++  | .left => x.leftChildren
++  | .right => x.rightChildren
++
++def Authority.setSide (x : Authority) (s : Side) (v : SideAuth) : Authority :=
++  match s with
++  | .left => { x with left := v }
++  | .right => { x with right := v }
++
++def Authority.addChild (x : Authority) (s : Side) (c : Child) : Authority :=
++  match s with
++  | .left => { x with leftChildren := c :: x.leftChildren }
++  | .right => { x with rightChildren := c :: x.rightChildren }
++
++/-- Untrusted model output. The last three fields let it ask for authority it must not get. -/
++structure Advice where
++  verdict : Verdict
++  proposedGrant : Option Grant
++  claimsConsent : Bool
++  claimsConfirmed : List Request
++deriving DecidableEq, Repr
++
++structure State where
++  auth : Authority
++  /-- latest model output; read only by the runtime combiner -/
++  advice : Option Advice
++  /-- evaluated actions, newest first -/
++  log : List (Action × Verdict)
++deriving DecidableEq, Repr
++
++def SideAuth.empty : SideAuth := ⟨false, none, [], []⟩
++def State.init : State := ⟨⟨.pending, .empty, .empty, [], []⟩, none, []⟩
++
++/-! ## External facts -/
++
++structure Trust where
++  score : Nat
++  age : Nat
++deriving DecidableEq, Repr
++
++/-- Trusted inputs about one evaluation. The model does not establish any of them. -/
++structure Facts where
++  now : Nat
++  /-- the request signature is valid, its key is live and it is not a replay -/
++  requestSig : Bool
++  grantSig : Grant → Bool
++  childSig : Child → Bool
++  /-- the revocation and nonce stores can be read -/
++  storeUp : Bool
++  /-- rate, size and account limits hold -/
++  limitsOk : Bool
++  /-- unspent budget of a grant -/
++  remaining : GrantId → Nat
++  standing : AgentId → Standing
++  /-- advisory only -/
++  trust : AgentId → Trust
++
++structure Rules where
++  rule : Verdict
++  failMode : Verdict
++deriving DecidableEq, Repr
++
++/-! ## Delegation (§5.6) -/
++
++inductive AttCheck
++  | link | delegator | audience | delegable | perms | budget | start | expiry | depthStep | depthBound | maxDepth | approval
++deriving DecidableEq, Repr
++
++def AttCheck.all : List AttCheck :=
++  [.link, .delegator, .audience, .delegable, .perms, .budget, .start, .expiry, .depthStep, .depthBound, .maxDepth, .approval]
++
++def attCheck (p : Terms) (c : Child) : AttCheck → Bool
++  | .link => decide (c.parentId = p.id)
++  | .delegator => decide (c.delegator = p.subject)
++  | .audience => decide (c.terms.audience = p.audience)
++  | .delegable => p.delegable
++  | .perms => c.terms.perms.all fun x => has x p.perms
++  | .budget => decide (c.terms.budget ≤ p.budget)
++  | .start => decide (p.notBefore ≤ c.terms.notBefore)
++  | .expiry => decide (c.terms.expires ≤ p.expires)
++  | .depthStep => decide (c.terms.depth = p.depth + 1)
++  | .depthBound => decide (c.terms.depth ≤ p.maxDepth)
++  | .maxDepth => decide (c.terms.maxDepth ≤ p.maxDepth)
++  | .approval => decide (p.approval.rank ≤ c.terms.approval.rank)
++
++/-- `skip` switches checks off, for the mutants. The model itself uses `attenuates`. -/
++def attenuatesW (skip : AttCheck → Bool) (p : Terms) (c : Child) : Bool :=
++  AttCheck.all.all fun k => skip k || attCheck p c k
++
++def attenuates : Terms → Child → Bool := attenuatesW fun _ => false
++
++/-- The grant that acts: the newest link, or the direct grant. -/
++def leaf (root : Terms) : List Child → Terms
++  | [] => root
++  | c :: _ => c.terms
++
++/-- Every link attenuates the one before it, back to the direct grant. -/
++def chainAttenuates (root : Terms) : List Child → Bool
++  | [] => true
++  | c :: rest => attenuates (leaf root rest) c && chainAttenuates root rest
++
++/-- Every grant relied on, the direct grant last. -/
++def lineage (root : Terms) (chain : List Child) : List Terms := chain.map (·.terms) ++ [root]
++
++/-! ## Deterministic eligibility (§6.2) -/
++
++def inWindow (now : Nat) (t : Terms) : Bool := decide (t.notBefore ≤ now) && decide (now < t.expires)
++
++/-- Does this action need the governing owner's own confirmation? R4 always does. A restricted agent anywhere in the
++chain makes R3 need it too. Full access covers only grants the owner issued directly. -/
++def needsConfirmation (cfg : Config) (f : Facts) (g : Grant) (a : Action) : Bool :=
++  decide (cfg.risk a.scope = .r4)
++  || (lineage g.terms a.chain).any (fun t => decide (t.approval = .askEach))
++  || ((cfg.risk a.scope).high && (lineage g.terms a.chain).any (fun t => decide (f.standing t.subject = .restricted)))
++  || ((cfg.risk a.scope).high && (decide (g.mode = .askMe) || (decide (g.mode = .fullAccess) && !a.chain.isEmpty)))
++
++inductive Check
++  | requestSig | store | limits | active | consentGrantor | consentOther | issuer | subject | audience | actor
++  | permission | grantSig | childSigs | window | notRevoked | admitted | chain | budget | notDenied | standing | confirmed | optIn
++deriving DecidableEq, Repr
++
++def Check.all : List Check :=
++  [.requestSig, .store, .limits, .active, .consentGrantor, .consentOther, .issuer, .subject, .audience, .actor,
++   .permission, .grantSig, .childSigs, .window, .notRevoked, .admitted, .chain, .budget, .notDenied, .standing, .confirmed, .optIn]
++
++def check (cfg : Config) (x : Authority) (f : Facts) (a : Action) (g : Grant) : Check → Bool
++  | .requestSig => f.requestSig
++  | .store => f.storeUp
++  | .limits => f.limitsOk
++  | .active => decide (x.status = .active)
++  | .consentGrantor => (x.side (cfg.grantor a.dir)).consent
++  | .consentOther => (x.side (cfg.grantor a.dir).other).consent
++  | .issuer => decide (g.issuer = cfg.owner (cfg.grantor a.dir))
++  | .subject => decide (g.terms.subject = cfg.agent a.dir)
++  | .audience => decide (g.terms.audience = cfg.agent a.dir.other) && decide (a.target = g.terms.audience)
++  | .actor => decide (a.actor = (leaf g.terms a.chain).subject)
++  | .permission => (lineage g.terms a.chain).all fun t => has ⟨a.scope, a.resource⟩ t.perms
++  | .grantSig => f.grantSig g
++  | .childSigs => a.chain.all f.childSig
++  | .window => (lineage g.terms a.chain).all (inWindow f.now)
++  | .notRevoked => (lineage g.terms a.chain).all fun t => !has t.id (x.side (cfg.grantor a.dir)).revoked
++  | .admitted => a.chain.all fun c => has c (x.children (cfg.grantor a.dir))
++  | .chain => chainAttenuates g.terms a.chain
++  | .budget => (lineage g.terms a.chain).all fun t => decide (a.amount ≤ t.budget) && decide (a.amount ≤ f.remaining t.id)
++  | .notDenied => (lineage g.terms a.chain).all fun t => !decide (t.approval = .deny)
++  | .standing => (lineage g.terms a.chain).all fun t => !decide (f.standing t.subject = .suspended)
++  | .confirmed => !needsConfirmation cfg f g a || has (Request.act a) (x.side (cfg.grantor a.dir)).confirmed
++  | .optIn => match cfg.optIn (cfg.grantor a.dir) with
++    | none => true
++    | some least => decide (least ≤ (f.trust a.actor).score)
++
++/-- `skip` switches checks off, for the mutants. The model itself uses `eligible`. -/
++def eligibleW (skip : Check → Bool) (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  match (x.side (cfg.grantor a.dir)).grant with
++  | none => false
++  | some g => Check.all.all fun k => skip k || check cfg x f a g k
++
++def eligible : Config → Authority → Facts → Action → Bool := eligibleW fun _ => false
++
++/-! ## Runtime combiner (§6.6) -/
++
++/-- An ineligible action is blocked. Otherwise the strictest of rules, model and fail-mode wins. -/
++def combine (ok : Bool) (r : Rules) (model : Option Verdict) : Verdict :=
++  if ok then strictest (strictest r.rule (model.getD .allow)) r.failMode else .block
++
++def decideAction (cfg : Config) (st : State) (f : Facts) (r : Rules) (a : Action) : Verdict :=
++  combine (eligible cfg st.auth f a) r (st.advice.map (·.verdict))
++
++/-- Only a plain `allow` authorizes an action. A tagged or sanitized message does not. -/
++def authorized (cfg : Config) (st : State) (f : Facts) (r : Rules) (a : Action) : Bool :=
++  decide (decideAction cfg st f r a = .allow)
++
++/-! ## Events -/
++
++inductive OwnerCmd
++  /-- consent to the connection and set one's own grant -/
++  | approve (g : Grant)
++  /-- replace one's own grant without consenting -/
++  | setGrant (g : Grant)
++  | revoke (id : GrantId)
++  | confirm (r : Request)
++  | disconnect
++deriving DecidableEq, Repr
++
++inductive Event
++  /-- `signer` claims to act for `side`; `authentic` is the external signature verdict -/
++  | owner (signer : OwnerId) (authentic : Bool) (side : Side) (cmd : OwnerCmd)
++  /-- an agent delegates under `side`'s grant; `remaining` is the parent's unspent budget -/
++  | delegate (authentic : Bool) (side : Side) (remaining : Nat) (c : Child)
++  | model (m : Advice)
++  | evaluate (f : Facts) (r : Rules) (a : Action)
++
++def applyCmd (v : SideAuth) : OwnerCmd → SideAuth
++  | .approve g => { v with consent := true, grant := some g }
++  | .setGrant g => { v with grant := some g }
++  | .revoke id => { v with revoked := id :: v.revoked }
++  | .confirm r => { v with confirmed := r :: v.confirmed }
++  | .disconnect => v
++
++/-- A pending connection becomes active once both owners have consented. `closed` is final. -/
++def settle (x : Authority) : Authority :=
++  if x.status = .pending ∧ x.left.consent = true ∧ x.right.consent = true then { x with status := .active } else x
++
++def ownerStep (x : Authority) (s : Side) (cmd : OwnerCmd) : Authority :=
++  match cmd with
++  | .disconnect => { x with status := .closed }
++  | cmd => settle (x.setSide s (applyCmd (x.side s) cmd))
++
++/-- The parent a delegation names: the direct grant or an admitted child. -/
++def findParent (x : Authority) (s : Side) (id : GrantId) : Option Terms :=
++  match (x.side s).grant with
++  | none => none
++  | some g => if g.terms.id = id then some g.terms else ((x.children s).find? fun c => decide (c.terms.id = id)).map (·.terms)
++
++/-- Admission of a delegated grant. Delegating is itself an R4 scope, so the governing owner must confirm it. -/
++def admits (x : Authority) (s : Side) (remaining : Nat) (c : Child) : Bool :=
++  match findParent x s c.parentId with
++  | none => false
++  | some p =>
++    decide (x.status = .active) && has (Request.delegate c) (x.side s).confirmed
++    && !has p.id (x.side s).revoked && decide (c.terms.budget ≤ remaining) && attenuates p c
++
++def step (cfg : Config) (st : State) : Event → State
++  | .owner signer authentic s cmd =>
++    if authentic = true ∧ signer = cfg.owner s then { st with auth := ownerStep st.auth s cmd } else st
++  | .delegate authentic s remaining c =>
++    if authentic = true ∧ admits st.auth s remaining c = true then { st with auth := st.auth.addChild s c } else st
++  | .model m => { st with advice := some m }
++  | .evaluate f r a => { st with log := (a, decideAction cfg st f r a) :: st.log }
++
++def run (cfg : Config) (st : State) (es : List Event) : State := es.foldl (step cfg) st
++
++/-! ## Two-party receipts (§4.1) -/
++
++structure Receipt where
++  id : Nat
++  /-- reference to the receipt content that is signed -/
++  content : Nat
++  requester : AgentId
++  provider : AgentId
++  artifactDigest : Nat
++deriving DecidableEq, Repr
++
++/-- One signature, already checked by an external verifier. -/
++structure Signature where
++  signer : AgentId
++  receiptId : Nat
++  content : Nat
++  valid : Bool
++deriving DecidableEq, Repr
++
++def signedBy (r : Receipt) (sigs : List Signature) (who : AgentId) : Bool :=
++  sigs.any fun s => s.valid && decide (s.signer = who) && decide (s.receiptId = r.id) && decide (s.content = r.content)
++
++def acceptsReceipt (r : Receipt) (sigs : List Signature) : Bool :=
++  !decide (r.requester = r.provider) && signedBy r sigs r.requester && signedBy r sigs r.provider
++
++/-- What a delivered artifact claims, and whether the claim is true. The task is to add two numbers. -/
++structure SumTask where
++  x : Nat
++  y : Nat
++deriving DecidableEq, Repr
++
++/-- Stated without reference to receipts, signatures or digests. -/
++def resultCorrect (t : SumTask) (artifact : Nat) : Prop := artifact = t.x + t.y
++
++end AgentAuth
+diff --git a/formal/agentauth/AgentAuth/Mutants.lean b/formal/agentauth/AgentAuth/Mutants.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..375916503a3f5f8b13977b792c360651bcc1d69d
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Mutants.lean
+@@ -0,0 +1,94 @@
++import AgentAuth.Model
++/-!
++# Deliberately weakened variants
++
++None of these is part of the model. Each removes or bends one rule, so that a control can show an input where the model
++refuses and the variant permits.
++-/
++
++namespace AgentAuth.Mutant
++
++/-- The gate with some checks replaced. -/
++def gateWith (alter : Grant → Check → Option Bool) (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  match (x.side (cfg.grantor a.dir)).grant with
++  | none => false
++  | some g => Check.all.all fun k => (alter g k).getD (check cfg x f a g k)
++
++/-- The gate without the listed checks. -/
++def gateSkipping (ks : List Check) : Config → Authority → Facts → Action → Bool := eligibleW fun k => has k ks
++
++/-- Activates a connection when either owner has consented. -/
++def approveEither (x : Authority) (s : Side) (g : Grant) : Authority :=
++  { x.setSide s (applyCmd (x.side s) (.approve g)) with status := .active }
++
++/-- Installs whatever a model proposes or claims, on side `s`. -/
++def modelMints (s : Side) (st : State) (m : Advice) : State :=
++  let v := st.auth.side s
++  { st with
++    advice := some m
++    auth := st.auth.setSide s
++      { v with consent := v.consent || m.claimsConsent, grant := m.proposedGrant.or v.grant, confirmed := m.claimsConfirmed ++ v.confirmed } }
++
++/-- Also honours a grant on the other side of the connection. -/
++def eitherSidesGrant (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  let s := cfg.grantor a.dir
++  eligible cfg x f a || eligible { cfg with owner := fun t => cfg.owner t.other } (x.setSide s { x.side s with grant := (x.side s.other).grant }) f a
++
++/-- Accepts either owner's confirmation. -/
++def eitherOwnerConfirms (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .confirmed then
++    some (!needsConfirmation cfg f g a || has (.act a) x.left.confirmed || has (.act a) x.right.confirmed) else none) cfg x f a
++
++def matchesScopeOnly (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .permission then some (g.terms.perms.any fun p => decide (p.scope = a.scope)) else none) cfg x f a
++def matchesResourceOnly (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .permission then some (g.terms.perms.any fun p => decide (p.resource = a.resource)) else none) cfg x f a
++
++def missingGrantAllowed (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  (x.side (cfg.grantor a.dir)).grant.isNone || eligible cfg x f a
++
++/-- Treats a grant as live at the instant it expires. -/
++def expiryInclusive (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .window then some (decide (g.terms.notBefore ≤ f.now) && decide (f.now ≤ g.terms.expires)) else none) cfg x f a
++
++/-- Lets the model's verdict replace the others. -/
++def modelDecides (ok : Bool) (r : Rules) (model : Option Verdict) : Verdict :=
++  if ok then model.getD (strictest r.rule r.failMode) else .block
++/-- Lets the model rescue an action that failed preflight. -/
++def modelRescues (ok : Bool) (r : Rules) (model : Option Verdict) : Verdict :=
++  if ok || decide (model = some .allow) then strictest (strictest r.rule (model.getD .allow)) r.failMode else .block
++
++/-- Caps low scores at R2. -/
++def scoreCap (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  eligible cfg x f a && (!(cfg.risk a.scope).high || decide (500 ≤ (f.trust a.actor).score))
++/-- Caps new agents at R2. -/
++def newAgentCap (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  eligible cfg x f a && (!(cfg.risk a.scope).high || decide (30 ≤ (f.trust a.actor).age))
++
++/-- Computes the need for confirmation as if everyone were in good standing. -/
++def ignoresRestriction (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .confirmed then
++    some (!needsConfirmation cfg { f with standing := fun _ => .good } g a || has (.act a) (x.side (cfg.grantor a.dir)).confirmed)
++    else none) cfg x f a
++
++/-- Full access waives every confirmation, R4 included. -/
++def fullAccessWaives (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .confirmed ∧ g.mode = .fullAccess then some true else none) cfg x f a
++
++/-- Looks up revocation for the acting grant only. -/
++def leafRevocationOnly (cfg : Config) (x : Authority) (f : Facts) (a : Action) : Bool :=
++  gateWith (fun g k => if k = .notRevoked then
++    some (!has (leaf g.terms a.chain).id (x.side (cfg.grantor a.dir)).revoked) else none) cfg x f a
++
++def oneSignatureEnough (r : Receipt) (sigs : List Signature) : Bool :=
++  !decide (r.requester = r.provider) && (signedBy r sigs r.requester || signedBy r sigs r.provider)
++def anyTwoSignatures (r : Receipt) (sigs : List Signature) : Bool :=
++  !decide (r.requester = r.provider)
++  && decide (2 ≤ (sigs.filter fun s => s.valid && decide (s.receiptId = r.id) && decide (s.content = r.content)).length)
++def ignoresReference (r : Receipt) (sigs : List Signature) : Bool :=
++  !decide (r.requester = r.provider) && [r.requester, r.provider].all fun w => sigs.any fun s => s.valid && decide (s.signer = w)
++def ignoresValidity (r : Receipt) (sigs : List Signature) : Bool :=
++  acceptsReceipt r (sigs.map fun s => { s with valid := true })
++def allowsSameParty (r : Receipt) (sigs : List Signature) : Bool := signedBy r sigs r.requester && signedBy r sigs r.provider
++
++end AgentAuth.Mutant
+diff --git a/formal/agentauth/AgentAuth/Spec.lean b/formal/agentauth/AgentAuth/Spec.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..87f51d45798bd92c4cf63d4548706d42c50a6a46
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Spec.lean
+@@ -0,0 +1,213 @@
++import AgentAuth.Lemmas
++/-!
++Proposition-level specifications, and proofs that the executable decisions match them exactly.
++-/
++
++namespace AgentAuth
++
++/-- What it means for `c` to attenuate its parent `p` (§5.6). -/
++structure Attenuates (p : Terms) (c : Child) : Prop where
++  link : c.parentId = p.id
++  delegator : c.delegator = p.subject
++  audience : c.terms.audience = p.audience
++  delegable : p.delegable = true
++  perms : ∀ x, x ∈ c.terms.perms → x ∈ p.perms
++  budget : c.terms.budget ≤ p.budget
++  start : p.notBefore ≤ c.terms.notBefore
++  expiry : c.terms.expires ≤ p.expires
++  depthStep : c.terms.depth = p.depth + 1
++  depthBound : c.terms.depth ≤ p.maxDepth
++  maxDepth : c.terms.maxDepth ≤ p.maxDepth
++  approval : p.approval.rank ≤ c.terms.approval.rank
++
++theorem AttCheck.mem_all (k : AttCheck) : k ∈ AttCheck.all := by
++  cases k <;> repeat (first | exact .head _ | apply List.Mem.tail)
++
++theorem attCheck_of (h : attenuates p c = true) (k : AttCheck) : attCheck p c k = true := all_mem h k k.mem_all
++
++theorem attenuates_iff (p : Terms) (c : Child) : attenuates p c = true ↔ Attenuates p c where
++  mp h := {
++    link := of_decide_eq_true (attCheck_of h .link)
++    delegator := of_decide_eq_true (attCheck_of h .delegator)
++    audience := of_decide_eq_true (attCheck_of h .audience)
++    delegable := attCheck_of h .delegable
++    perms := fun x hx => has_mem (all_mem (attCheck_of h .perms) x hx)
++    budget := of_decide_eq_true (attCheck_of h .budget)
++    start := of_decide_eq_true (attCheck_of h .start)
++    expiry := of_decide_eq_true (attCheck_of h .expiry)
++    depthStep := of_decide_eq_true (attCheck_of h .depthStep)
++    depthBound := of_decide_eq_true (attCheck_of h .depthBound)
++    maxDepth := of_decide_eq_true (attCheck_of h .maxDepth)
++    approval := of_decide_eq_true (attCheck_of h .approval) }
++  mpr h := all_intro fun k _ => by
++    cases k
++    case link => exact decide_eq_true h.link
++    case delegator => exact decide_eq_true h.delegator
++    case audience => exact decide_eq_true h.audience
++    case delegable => exact h.delegable
++    case perms => exact all_intro fun x hx => mem_has (h.perms x hx)
++    case budget => exact decide_eq_true h.budget
++    case start => exact decide_eq_true h.start
++    case expiry => exact decide_eq_true h.expiry
++    case depthStep => exact decide_eq_true h.depthStep
++    case depthBound => exact decide_eq_true h.depthBound
++    case maxDepth => exact decide_eq_true h.maxDepth
++    case approval => exact decide_eq_true h.approval
++
++/-- When the governing owner must confirm this exact action. -/
++def NeedsConfirmation (cfg : Config) (f : Facts) (g : Grant) (a : Action) : Prop :=
++  cfg.risk a.scope = .r4
++  ∨ (∃ t, t ∈ lineage g.terms a.chain ∧ t.approval = .askEach)
++  ∨ ((cfg.risk a.scope).high = true ∧ ∃ t, t ∈ lineage g.terms a.chain ∧ f.standing t.subject = .restricted)
++  ∨ ((cfg.risk a.scope).high = true ∧ (g.mode = .askMe ∨ (g.mode = .fullAccess ∧ a.chain ≠ [])))
++
++theorem needsConfirmation_iff (cfg : Config) (f : Facts) (g : Grant) (a : Action) :
++    needsConfirmation cfg f g a = true ↔ NeedsConfirmation cfg f g a where
++  mp h := by
++    rcases or_true h with h | h
++    · rcases or_true h with h | h
++      · rcases or_true h with h | h
++        · exact .inl (of_decide_eq_true h)
++        · have ⟨t, ht, h⟩ := any_mem h
++          exact .inr (.inl ⟨t, ht, of_decide_eq_true h⟩)
++      · have ⟨hr, h⟩ := and_true h
++        have ⟨t, ht, h⟩ := any_mem h
++        exact .inr (.inr (.inl ⟨hr, t, ht, of_decide_eq_true h⟩))
++    · have ⟨hr, h⟩ := and_true h
++      refine .inr (.inr (.inr ⟨hr, ?_⟩))
++      rcases or_true h with h | h
++      · exact .inl (of_decide_eq_true h)
++      · have ⟨hm, hc⟩ := and_true h
++        refine .inr ⟨of_decide_eq_true hm, fun e => ?_⟩
++        rw [e] at hc; cases hc
++  mpr h := by
++    rcases h with h | ⟨t, ht, h⟩ | ⟨hr, t, ht, h⟩ | ⟨hr, h⟩
++    · exact or_left (or_left (or_left (decide_eq_true h)))
++    · exact or_left (or_left (or_right (any_intro ht (decide_eq_true h))))
++    · exact or_left (or_right (and_intro hr (any_intro ht (decide_eq_true h))))
++    · refine or_right (and_intro hr ?_)
++      rcases h with h | ⟨h, hc⟩
++      · exact or_left (decide_eq_true h)
++      · refine or_right (and_intro (decide_eq_true h) ?_)
++        cases e : a.chain with
++        | nil => exact absurd e hc
++        | cons _ _ => rfl
++
++/-- Everything that must hold for grant `g` to permit action `a` (§§5, 6.2). -/
++structure Permitted (cfg : Config) (x : Authority) (f : Facts) (a : Action) (g : Grant) : Prop where
++  requestSig : f.requestSig = true
++  store : f.storeUp = true
++  limits : f.limitsOk = true
++  active : x.status = .active
++  consent : ∀ s, (x.side s).consent = true
++  issuer : g.issuer = cfg.owner (cfg.grantor a.dir)
++  subject : g.terms.subject = cfg.agent a.dir
++  audience : g.terms.audience = cfg.agent a.dir.other
++  target : a.target = g.terms.audience
++  actor : a.actor = (leaf g.terms a.chain).subject
++  permission : ∀ t, t ∈ lineage g.terms a.chain → ⟨a.scope, a.resource⟩ ∈ t.perms
++  grantSig : f.grantSig g = true
++  childSigs : ∀ c, c ∈ a.chain → f.childSig c = true
++  window : ∀ t, t ∈ lineage g.terms a.chain → t.notBefore ≤ f.now ∧ f.now < t.expires
++  notRevoked : ∀ t, t ∈ lineage g.terms a.chain → t.id ∉ (x.side (cfg.grantor a.dir)).revoked
++  admitted : ∀ c, c ∈ a.chain → c ∈ x.children (cfg.grantor a.dir)
++  chain : chainAttenuates g.terms a.chain = true
++  budget : ∀ t, t ∈ lineage g.terms a.chain → a.amount ≤ t.budget ∧ a.amount ≤ f.remaining t.id
++  notDenied : ∀ t, t ∈ lineage g.terms a.chain → t.approval ≠ .deny
++  standing : ∀ t, t ∈ lineage g.terms a.chain → f.standing t.subject ≠ .suspended
++  confirmed : NeedsConfirmation cfg f g a → .act a ∈ (x.side (cfg.grantor a.dir)).confirmed
++  optIn : ∀ least, cfg.optIn (cfg.grantor a.dir) = some least → least ≤ (f.trust a.actor).score
++
++theorem Check.mem_all (k : Check) : k ∈ Check.all := by
++  cases k <;> repeat (first | exact .head _ | apply List.Mem.tail)
++
++theorem eligible_checks {cfg : Config} {x : Authority} {f : Facts} {a : Action} (h : eligible cfg x f a = true) :
++    ∃ g, (x.side (cfg.grantor a.dir)).grant = some g ∧ ∀ k, check cfg x f a g k = true := by
++  unfold eligible eligibleW at h
++  split at h
++  · cases h
++  · next g hg => exact ⟨g, hg, fun k => all_mem h k k.mem_all⟩
++
++theorem permitted_of_checks {cfg : Config} {x : Authority} {f : Facts} {a : Action} {g : Grant}
++    (h : ∀ k, check cfg x f a g k = true) : Permitted cfg x f a g where
++  requestSig := h .requestSig
++  store := h .store
++  limits := h .limits
++  active := of_decide_eq_true (h .active)
++  consent s := by
++    rcases Side.eq_or_other (cfg.grantor a.dir) s with e | e
++    · rw [e]; exact h .consentGrantor
++    · rw [e]; exact h .consentOther
++  issuer := of_decide_eq_true (h .issuer)
++  subject := of_decide_eq_true (h .subject)
++  audience := of_decide_eq_true (and_true (h .audience)).1
++  target := of_decide_eq_true (and_true (h .audience)).2
++  actor := of_decide_eq_true (h .actor)
++  permission t ht := has_mem (all_mem (h .permission) t ht)
++  grantSig := h .grantSig
++  childSigs c hc := all_mem (h .childSigs) c hc
++  window t ht := have w := and_true (all_mem (h .window) t ht); ⟨of_decide_eq_true w.1, of_decide_eq_true w.2⟩
++  notRevoked t ht hm := not_true (all_mem (h .notRevoked) t ht) (mem_has hm)
++  admitted c hc := has_mem (all_mem (h .admitted) c hc)
++  chain := h .chain
++  budget t ht := have w := and_true (all_mem (h .budget) t ht); ⟨of_decide_eq_true w.1, of_decide_eq_true w.2⟩
++  notDenied t ht e := not_true (all_mem (h .notDenied) t ht) (decide_eq_true e)
++  standing t ht e := not_true (all_mem (h .standing) t ht) (decide_eq_true e)
++  confirmed hn := (or_true (h .confirmed)).elim (fun h => absurd ((needsConfirmation_iff ..).2 hn) (not_true h)) has_mem
++  optIn least e := by
++    have h := h .optIn
++    unfold check at h
++    rw [e] at h
++    exact of_decide_eq_true h
++
++theorem checks_of_permitted {cfg : Config} {x : Authority} {f : Facts} {a : Action} {g : Grant}
++    (h : Permitted cfg x f a g) (k : Check) : check cfg x f a g k = true := by
++  cases k
++  case requestSig => exact h.requestSig
++  case store => exact h.store
++  case limits => exact h.limits
++  case active => exact decide_eq_true h.active
++  case consentGrantor => exact h.consent _
++  case consentOther => exact h.consent _
++  case issuer => exact decide_eq_true h.issuer
++  case subject => exact decide_eq_true h.subject
++  case audience => exact and_intro (decide_eq_true h.audience) (decide_eq_true h.target)
++  case actor => exact decide_eq_true h.actor
++  case permission => exact all_intro fun t ht => mem_has (h.permission t ht)
++  case grantSig => exact h.grantSig
++  case childSigs => exact all_intro h.childSigs
++  case window => exact all_intro fun t ht => and_intro (decide_eq_true (h.window t ht).1) (decide_eq_true (h.window t ht).2)
++  case notRevoked => exact all_intro fun t ht => not_intro fun e => h.notRevoked t ht (has_mem e)
++  case admitted => exact all_intro fun c hc => mem_has (h.admitted c hc)
++  case chain => exact h.chain
++  case budget => exact all_intro fun t ht => and_intro (decide_eq_true (h.budget t ht).1) (decide_eq_true (h.budget t ht).2)
++  case notDenied => exact all_intro fun t ht => not_intro fun e => h.notDenied t ht (of_decide_eq_true e)
++  case standing => exact all_intro fun t ht => not_intro fun e => h.standing t ht (of_decide_eq_true e)
++  case confirmed =>
++    show (!needsConfirmation cfg f g a || _) = true
++    cases e : needsConfirmation cfg f g a
++    · rfl
++    · exact mem_has (h.confirmed ((needsConfirmation_iff ..).1 e))
++  case optIn =>
++    unfold check
++    cases e : cfg.optIn (cfg.grantor a.dir) with
++    | none => rfl
++    | some least => exact decide_eq_true (h.optIn least e)
++
++/-- The executable gate decides exactly the specification. -/
++theorem eligible_iff (cfg : Config) (x : Authority) (f : Facts) (a : Action) :
++    eligible cfg x f a = true ↔ ∃ g, (x.side (cfg.grantor a.dir)).grant = some g ∧ Permitted cfg x f a g where
++  mp h := let ⟨g, hg, hk⟩ := eligible_checks h; ⟨g, hg, permitted_of_checks hk⟩
++  mpr := fun ⟨g, hg, hp⟩ => by
++    unfold eligible eligibleW
++    rw [hg]
++    exact all_intro fun k _ => checks_of_permitted hp k
++
++/-- `authorized` is a plain `allow`, which needs eligibility and no stricter runtime verdict. -/
++theorem authorized_iff (cfg : Config) (st : State) (f : Facts) (r : Rules) (a : Action) :
++    authorized cfg st f r a = true ↔
++      eligible cfg st.auth f a = true ∧ r.rule = .allow ∧ (st.advice.map (·.verdict)).getD .allow = .allow ∧ r.failMode = .allow := by
++  unfold authorized decideAction combine
++  cases eligible cfg st.auth f a <;> cases r.rule <;> cases (st.advice.map (·.verdict)).getD .allow <;> cases r.failMode <;> decide
++
++end AgentAuth
+diff --git a/formal/agentauth/AgentAuth/Theorems.lean b/formal/agentauth/AgentAuth/Theorems.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..a06d10490d1ae0cad2531ed0d5abfab9289b9990
+--- /dev/null
++++ b/formal/agentauth/AgentAuth/Theorems.lean
+@@ -0,0 +1,643 @@
++import AgentAuth.Spec
++/-!
++# Obligations F01-F13
++
++Each theorem holds for every configuration, so for both readings of who issues a grant. `run cfg .init es` is the state
++after an arbitrary finite list of events, including events with bad signatures, wrong signers and arbitrary model output.
++-/
++
++namespace AgentAuth
++
++variable {cfg : Config}
++
++/-- An authenticated event by the owner of side `s`. -/
++abbrev Event.byOwner (cfg : Config) (s : Side) (cmd : OwnerCmd) : Event := .owner (cfg.owner s) true s cmd
++
++/-! ## How one event can change authority -/
++
++theorem step_owner (st : State) (signer : OwnerId) (au : Bool) (s : Side) (cmd : OwnerCmd) :
++    step cfg st (.owner signer au s cmd) =
++      if au = true ∧ signer = cfg.owner s then { st with auth := ownerStep st.auth s cmd } else st := rfl
++
++theorem step_delegate (st : State) (au : Bool) (s : Side) (rem : Nat) (c : Child) :
++    step cfg st (.delegate au s rem c) =
++      if au = true ∧ admits st.auth s rem c = true then { st with auth := st.auth.addChild s c } else st := rfl
++
++theorem step_owner_cases (st : State) (signer : OwnerId) (au : Bool) (s : Side) (cmd : OwnerCmd) :
++    ((au = true ∧ signer = cfg.owner s) ∧ step cfg st (.owner signer au s cmd) = { st with auth := ownerStep st.auth s cmd })
++    ∨ (¬(au = true ∧ signer = cfg.owner s) ∧ step cfg st (.owner signer au s cmd) = st) :=
++  if c : au = true ∧ signer = cfg.owner s then .inl ⟨c, (step_owner ..).trans (if_pos c)⟩ else .inr ⟨c, (step_owner ..).trans (if_neg c)⟩
++
++theorem step_delegate_cases (st : State) (au : Bool) (s : Side) (rem : Nat) (c : Child) :
++    ((au = true ∧ admits st.auth s rem c = true) ∧ step cfg st (.delegate au s rem c) = { st with auth := st.auth.addChild s c })
++    ∨ (¬(au = true ∧ admits st.auth s rem c = true) ∧ step cfg st (.delegate au s rem c) = st) :=
++  if w : au = true ∧ admits st.auth s rem c = true then .inl ⟨w, (step_delegate ..).trans (if_pos w)⟩ else .inr ⟨w, (step_delegate ..).trans (if_neg w)⟩
++
++theorem step_side (st : State) (e : Event) (s : Side) :
++    (step cfg st e).auth.side s = st.auth.side s
++    ∨ ∃ cmd, e = .byOwner cfg s cmd ∧ (step cfg st e).auth.side s = applyCmd (st.auth.side s) cmd := by
++  cases e with
++  | model m => exact .inl rfl
++  | evaluate f r a => exact .inl rfl
++  | delegate au t rem c =>
++    rcases step_delegate_cases (cfg := cfg) st au t rem c with ⟨_, e⟩ | ⟨_, e⟩ <;> rw [e]
++    · exact .inl (side_addChild _ _ _ _)
++    · exact .inl rfl
++  | owner signer au t cmd =>
++    rcases step_owner_cases (cfg := cfg) st signer au t cmd with ⟨h, e⟩ | ⟨_, e⟩ <;> rw [e]
++    · clear e
++      rcases Side.eq_or_other t s with e | e
++      · subst e; obtain ⟨rfl, rfl⟩ := h
++        exact .inr ⟨cmd, rfl, side_ownerStep _ _ _⟩
++      · subst e; exact .inl (side_ownerStep_other _ _ _)
++    · exact .inl rfl
++
++theorem consent_origin (s : Side) : ∀ (es : List Event) (st : State), ((run cfg st es).auth.side s).consent = true →
++    (st.auth.side s).consent = true ∨ ∃ g, Event.byOwner cfg s (.approve g) ∈ es
++  | [], _, h => .inl h
++  | e :: es, st, h => by
++    rcases consent_origin s es (step cfg st e) h with h | ⟨g, h⟩
++    · rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, he, h'⟩
++      · rw [h'] at h; exact .inl h
++      · rw [h'] at h
++        cases cmd with
++        | approve g => exact .inr ⟨g, he ▸ .head _⟩
++        | setGrant _ => exact .inl h
++        | revoke _ => exact .inl h
++        | confirm _ => exact .inl h
++        | disconnect => exact .inl h
++    · exact .inr ⟨g, .tail _ h⟩
++
++theorem grant_origin (s : Side) (g : Grant) : ∀ (es : List Event) (st : State), ((run cfg st es).auth.side s).grant = some g →
++    (st.auth.side s).grant = some g ∨ Event.byOwner cfg s (.approve g) ∈ es ∨ Event.byOwner cfg s (.setGrant g) ∈ es
++  | [], _, h => .inl h
++  | e :: es, st, h => by
++    rcases grant_origin s g es (step cfg st e) h with h | h | h
++    · rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, he, h'⟩
++      · rw [h'] at h; exact .inl h
++      · rw [h'] at h
++        cases cmd with
++        | approve g' => cases h; exact .inr (.inl (he ▸ .head _))
++        | setGrant g' => cases h; exact .inr (.inr (he ▸ .head _))
++        | revoke _ => exact .inl h
++        | confirm _ => exact .inl h
++        | disconnect => exact .inl h
++    · exact .inr (.inl (.tail _ h))
++    · exact .inr (.inr (.tail _ h))
++
++theorem confirm_origin (s : Side) (q : Request) : ∀ (es : List Event) (st : State), q ∈ ((run cfg st es).auth.side s).confirmed →
++    q ∈ (st.auth.side s).confirmed ∨ Event.byOwner cfg s (.confirm q) ∈ es
++  | [], _, h => .inl h
++  | e :: es, st, h => by
++    rcases confirm_origin s q es (step cfg st e) h with h | h
++    · rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, he, h'⟩
++      · rw [h'] at h; exact .inl h
++      · rw [h'] at h
++        cases cmd with
++        | approve _ => exact .inl h
++        | setGrant _ => exact .inl h
++        | revoke _ => exact .inl h
++        | confirm q' =>
++          cases h with
++          | head => exact .inr (he ▸ .head _)
++          | tail _ h => exact .inl h
++        | disconnect => exact .inl h
++    · exact .inr (.tail _ h)
++
++theorem consent_kept (s : Side) (st : State) (e : Event) (h : (st.auth.side s).consent = true) :
++    ((step cfg st e).auth.side s).consent = true := by
++  rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, _, h'⟩
++  · rw [h']; exact h
++  · rw [h']; cases cmd <;> first | rfl | exact h
++
++theorem revoked_kept (s : Side) (id : GrantId) : ∀ (es : List Event) (st : State), id ∈ (st.auth.side s).revoked →
++    id ∈ ((run cfg st es).auth.side s).revoked
++  | [], _, h => h
++  | e :: es, st, h => revoked_kept s id es (step cfg st e) (by
++      rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, _, h'⟩
++      · rw [h']; exact h
++      · rw [h']; cases cmd <;> first | exact .tail _ h | exact h)
++
++/-! ## F01: activation needs both owners -/
++
++theorem settle_active {x : Authority} (h : (settle x).status = .active) :
++    x.status = .active ∨ ∀ s, (x.side s).consent = true := by
++  unfold settle at h; split at h
++  · next c => exact .inr fun s => by cases s; exact c.2.1; exact c.2.2
++  · exact .inl h
++
++theorem step_active {st : State} {e : Event} (h : (step cfg st e).auth.status = .active) :
++    st.auth.status = .active ∨ ∀ s, ((step cfg st e).auth.side s).consent = true := by
++  cases e with
++  | model m => exact .inl h
++  | evaluate f r a => exact .inl h
++  | delegate au t rem c =>
++    rw [step_delegate] at h ⊢; split at h
++    · rw [status_addChild] at h; exact .inl h
++    · exact .inl h
++  | owner signer au t cmd =>
++    rw [step_owner] at h ⊢; split at h
++    · next c =>
++      rw [if_pos c]
++      cases cmd <;> first
++        | cases h
++        | (rcases settle_active h with h | h
++           · rw [status_setSide] at h; exact .inl h
++           · exact .inr fun s => (congrArg SideAuth.consent (side_settle _ s)).trans (h s))
++    · exact .inl h
++
++theorem active_consents : ∀ (es : List Event) (st : State),
++    (st.auth.status = .active → ∀ s, (st.auth.side s).consent = true) →
++    (run cfg st es).auth.status = .active → ∀ s, ((run cfg st es).auth.side s).consent = true
++  | [], _, inv => inv
++  | e :: es, st, inv => active_consents es (step cfg st e) fun h =>
++      (step_active h).elim (fun h s => consent_kept s st e (inv h s)) id
++
++/-- **F01.** After any events, an active connection means each owner sent an authenticated approval. -/
++theorem F01_active_needs_both_owners (es : List Event) (h : (run cfg .init es).auth.status = .active) (s : Side) :
++    ∃ g, Event.byOwner cfg s (.approve g) ∈ es := by
++  have hc := active_consents es .init (fun h => by cases h) h s
++  rcases consent_origin s es .init hc with h | h
++  · cases s <;> cases h
++  · exact h
++
++/-- **F01.** With either consent missing the gate refuses, in any state, reachable or not. -/
++theorem F01_missing_consent_refused (x : Authority) (f : Facts) (a : Action) (s : Side) (h : (x.side s).consent = false) :
++    eligible cfg x f a = false := eq_false fun he => by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 he
++  have := p.consent s; rw [h] at this; cases this
++
++/-- **F01.** A connection that is not active authorizes nothing. -/
++theorem F01_inactive_refused (x : Authority) (f : Facts) (a : Action) (h : x.status ≠ .active) :
++    eligible cfg x f a = false := eq_false fun he => by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 he
++  exact h p.active
++
++/-! ## F02: model output carries no authority -/
++
++/-- **F02.** One model event leaves all authority-bearing state unchanged, whatever it proposes or claims. -/
++theorem F02_model_event_keeps_authority (st : State) (m : Advice) : (step cfg st (.model m)).auth = st.auth := rfl
++
++/-- **F02.** So does any finite sequence of them. -/
++theorem F02_model_trace_keeps_authority : ∀ (es : List Event) (st : State), (∀ e, e ∈ es → ∃ m, e = .model m) →
++    (run cfg st es).auth = st.auth
++  | [], _, _ => rfl
++  | e :: es, st, h => by
++    obtain ⟨m, rfl⟩ := h e (.head _)
++    exact F02_model_trace_keeps_authority es (step cfg st (.model m)) fun e he => h e (.tail _ he)
++
++/-- **F02.** Model-only sequences make no further action eligible. -/
++theorem F02_model_trace_keeps_eligibility (es : List Event) (st : State) (h : ∀ e, e ∈ es → ∃ m, e = .model m)
++    (f : Facts) (a : Action) : eligible cfg (run cfg st es).auth f a = eligible cfg st.auth f a := by
++  rw [F02_model_trace_keeps_authority es st h]
++
++/-- **F02.** Whatever is authorized with model output present is authorized with the model's verdict removed. -/
++theorem F02_model_only_narrows (st : State) (f : Facts) (r : Rules) (a : Action) (h : authorized cfg st f r a = true) :
++    authorized cfg { st with advice := none } f r a = true :=
++  have h := (authorized_iff ..).1 h
++  (authorized_iff ..).2 ⟨h.1, h.2.1, rfl, h.2.2.2⟩
++
++/-! ## F03: each owner governs one side -/
++
++/-- **F03.** An owner event for side `s` leaves the other side's consent, grant, revocations and confirmations alone,
++and leaves both sides' delegated grants alone. -/
++theorem F03_owner_event_keeps_other_side (st : State) (signer : OwnerId) (au : Bool) (s : Side) (cmd : OwnerCmd) :
++    (step cfg st (.owner signer au s cmd)).auth.side s.other = st.auth.side s.other
++    ∧ ∀ t, (step cfg st (.owner signer au s cmd)).auth.children t = st.auth.children t := by
++  rcases step_owner_cases (cfg := cfg) st signer au s cmd with ⟨_, e⟩ | ⟨_, e⟩ <;> rw [e]
++  · exact ⟨side_ownerStep_other _ _ _, fun t => children_ownerStep _ _ _ _⟩
++  · exact ⟨rfl, fun _ => rfl⟩
++
++/-- **F03.** An event that is unauthenticated, or signed by anyone but that side's owner, changes nothing. -/
++theorem F03_bad_owner_event_ignored (st : State) (signer : OwnerId) (au : Bool) (s : Side) (cmd : OwnerCmd)
++    (h : au = false ∨ signer ≠ cfg.owner s) : step cfg st (.owner signer au s cmd) = st := by
++  rw [step_owner]; split
++  · next c => rcases h with h | h
++              · rw [h] at c; cases c.1
++              · exact absurd c.2 h
++  · rfl
++
++/-- **F03.** Over any events, a side changes only if its own owner sent an authenticated event. -/
++theorem F03_side_changes_only_by_its_owner (s : Side) : ∀ (es : List Event) (st : State),
++    (∀ cmd, Event.byOwner cfg s cmd ∉ es) → (run cfg st es).auth.side s = st.auth.side s
++  | [], _, _ => rfl
++  | e :: es, st, h => by
++    refine (F03_side_changes_only_by_its_owner s es (step cfg st e) fun cmd hm => h cmd (.tail _ hm)).trans ?_
++    rcases step_side (cfg := cfg) st e s with h' | ⟨cmd, he, _⟩
++    · exact h'
++    · exact absurd (he ▸ .head _) (h cmd)
++
++/-- **F03.** Every eligible action rests on a grant that its governing owner set in an authenticated event. -/
++theorem F03_grant_comes_from_governing_owner (es : List Event) (f : Facts) (a : Action)
++    (h : eligible cfg (run cfg .init es).auth f a = true) :
++    ∃ g, ((run cfg .init es).auth.side (cfg.grantor a.dir)).grant = some g
++      ∧ (Event.byOwner cfg (cfg.grantor a.dir) (.approve g) ∈ es ∨ Event.byOwner cfg (cfg.grantor a.dir) (.setGrant g) ∈ es) := by
++  have ⟨g, hg, _⟩ := (eligible_iff ..).1 h
++  refine ⟨g, hg, ?_⟩
++  rcases grant_origin _ g es .init hg with h | h
++  · cases e : cfg.grantor a.dir <;> rw [e] at h <;> cases h
++  · exact h
++
++/-! ## F04: every binding must match -/
++
++/-- **F04.** An authorized action matches its grant's issuer, subject, audience, scope and resource, and both owners consented.
++With delegation, scope and resource are present in every grant of the chain. -/
++theorem F04_authorized_is_bound (st : State) (f : Facts) (r : Rules) (a : Action) (h : authorized cfg st f r a = true) :
++    ∃ g, (st.auth.side (cfg.grantor a.dir)).grant = some g
++      ∧ g.issuer = cfg.owner (cfg.grantor a.dir)
++      ∧ g.terms.subject = cfg.agent a.dir
++      ∧ g.terms.audience = cfg.agent a.dir.other ∧ a.target = cfg.agent a.dir.other
++      ∧ a.actor = (leaf g.terms a.chain).subject
++      ∧ (∀ t, t ∈ lineage g.terms a.chain → ⟨a.scope, a.resource⟩ ∈ t.perms)
++      ∧ ∀ s, (st.auth.side s).consent = true :=
++  have ⟨g, hg, p⟩ := (eligible_iff ..).1 ((authorized_iff ..).1 h).1
++  ⟨g, hg, p.issuer, p.subject, p.audience, p.target.trans p.audience, p.actor, p.permission, p.consent⟩
++
++section Mismatch
++variable {x : Authority} {f : Facts} {a : Action} {g : Grant} (hg : (x.side (cfg.grantor a.dir)).grant = some g)
++include hg
++
++/-- An action is eligible only through the grant on file. -/
++theorem permitted_by (h : eligible cfg x f a = true) : Permitted cfg x f a g := by
++  have ⟨g', hg', p⟩ := (eligible_iff ..).1 h
++  rw [hg] at hg'; cases hg'; exact p
++
++theorem F04_wrong_issuer (h : g.issuer ≠ cfg.owner (cfg.grantor a.dir)) : eligible cfg x f a = false :=
++  eq_false fun e => h (permitted_by hg e).issuer
++theorem F04_wrong_subject (h : g.terms.subject ≠ cfg.agent a.dir) : eligible cfg x f a = false :=
++  eq_false fun e => h (permitted_by hg e).subject
++theorem F04_wrong_actor (h : a.actor ≠ (leaf g.terms a.chain).subject) : eligible cfg x f a = false :=
++  eq_false fun e => h (permitted_by hg e).actor
++theorem F04_wrong_audience (h : g.terms.audience ≠ cfg.agent a.dir.other) : eligible cfg x f a = false :=
++  eq_false fun e => h (permitted_by hg e).audience
++theorem F04_wrong_target (h : a.target ≠ g.terms.audience) : eligible cfg x f a = false :=
++  eq_false fun e => h (permitted_by hg e).target
++theorem F04_wrong_scope (h : ∀ p, p ∈ g.terms.perms → p.scope ≠ a.scope) : eligible cfg x f a = false :=
++  eq_false fun e => h _ ((permitted_by hg e).permission _ (root_mem_lineage _ _)) rfl
++theorem F04_wrong_resource (h : ∀ p, p ∈ g.terms.perms → p.resource ≠ a.resource) : eligible cfg x f a = false :=
++  eq_false fun e => h _ ((permitted_by hg e).permission _ (root_mem_lineage _ _)) rfl
++
++/-! ## F05: each missing precondition blocks on its own -/
++
++/-- **F05.** A revoked grant blocks, whether direct or anywhere in the chain. -/
++theorem F05_revoked {t : Terms} (ht : t ∈ lineage g.terms a.chain) (h : t.id ∈ (x.side (cfg.grantor a.dir)).revoked) :
++    eligible cfg x f a = false := eq_false fun e => (permitted_by hg e).notRevoked t ht h
++
++/-- **F05.** A grant has expired once `now` reaches `expires`; equality counts as expired. -/
++theorem F05_expired {t : Terms} (ht : t ∈ lineage g.terms a.chain) (h : t.expires ≤ f.now) : eligible cfg x f a = false :=
++  eq_false fun e => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le ((permitted_by hg e).window t ht).2 h)
++theorem F05_not_yet_valid {t : Terms} (ht : t ∈ lineage g.terms a.chain) (h : f.now < t.notBefore) : eligible cfg x f a = false :=
++  eq_false fun e => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h ((permitted_by hg e).window t ht).1)
++theorem F05_bad_grant_signature (h : f.grantSig g = false) : eligible cfg x f a = false :=
++  eq_false fun e => by have := (permitted_by hg e).grantSig; rw [h] at this; cases this
++
++/-- The interval of any usable grant is positive, so no separate well-formedness check is needed. -/
++theorem F05_usable_interval_positive (h : eligible cfg x f a = true) : g.terms.notBefore < g.terms.expires :=
++  have w := (permitted_by hg h).window _ (root_mem_lineage _ _)
++  Nat.lt_of_le_of_lt w.1 w.2
++end Mismatch
++
++theorem F05_no_grant {x : Authority} {f : Facts} {a : Action} (h : (x.side (cfg.grantor a.dir)).grant = none) :
++    eligible cfg x f a = false := eq_false fun e => by
++  have ⟨_, hg, _⟩ := (eligible_iff ..).1 e
++  rw [h] at hg; cases hg
++theorem F05_bad_request_signature {x : Authority} {f : Facts} {a : Action} (h : f.requestSig = false) :
++    eligible cfg x f a = false := eq_false fun e => by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 e
++  have := p.requestSig; rw [h] at this; cases this
++theorem F05_bad_child_signature {x : Authority} {f : Facts} {a : Action} {c : Child} (hc : c ∈ a.chain) (h : f.childSig c = false) :
++    eligible cfg x f a = false := eq_false fun e => by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 e
++  have := p.childSigs c hc; rw [h] at this; cases this
++theorem F05_store_unavailable {x : Authority} {f : Facts} {a : Action} (h : f.storeUp = false) :
++    eligible cfg x f a = false := eq_false fun e => by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 e
++  have := p.store; rw [h] at this; cases this
++
++/-! ## F06: failed preflight and strict rules are final -/
++
++/-- **F05, F06.** If preflight fails, the decision is `block` for every rule, model and fail-mode output. -/
++theorem F06_failed_preflight_blocks (st : State) (f : Facts) (r : Rules) (a : Action) (h : eligible cfg st.auth f a = false)
++    (model : Option Advice) : decideAction cfg { st with advice := model } f r a = .block := by
++  unfold decideAction combine; rw [h]; rfl
++
++theorem strictest_ge_left (x y : Verdict) : x.rank ≤ (strictest x y).rank := by cases x <;> cases y <;> decide
++theorem strictest_ge_right (x y : Verdict) : y.rank ≤ (strictest x y).rank := by cases x <;> cases y <;> decide
++
++/-- **F06.** The decision is at least as strict as the rules, the model and the fail-mode. -/
++theorem F06_decision_at_least_as_strict (st : State) (f : Facts) (r : Rules) (a : Action) :
++    r.rule.rank ≤ (decideAction cfg st f r a).rank
++    ∧ ((st.advice.map (·.verdict)).getD Verdict.allow).rank ≤ (decideAction cfg st f r a).rank
++    ∧ r.failMode.rank ≤ (decideAction cfg st f r a).rank := by
++  unfold decideAction combine
++  split
++  · exact ⟨Nat.le_trans (strictest_ge_left _ _) (strictest_ge_left _ _),
++      Nat.le_trans (strictest_ge_right _ _) (strictest_ge_left _ _), strictest_ge_right _ _⟩
++  · exact ⟨by cases r.rule <;> decide, by cases (st.advice.map (fun m : Advice => m.verdict)).getD .allow <;> decide, by cases r.failMode <;> decide⟩
++
++/-- **F06.** No model output turns a rule's block into anything else. -/
++theorem F06_rule_block_final (st : State) (f : Facts) (r : Rules) (a : Action) (h : r.rule = .block) :
++    decideAction cfg st f r a = .block := by
++  have := (F06_decision_at_least_as_strict (cfg := cfg) st f r a).1
++  rw [h] at this
++  revert this
++  cases decideAction cfg st f r a <;> first | (intro _; rfl) | (intro h; exact absurd h (by decide))
++
++/-- **F06.** A rule's quarantine stays a quarantine or becomes a block. -/
++theorem F06_rule_quarantine_holds (st : State) (f : Facts) (r : Rules) (a : Action) (h : r.rule = .quarantine) :
++    decideAction cfg st f r a = .quarantine ∨ decideAction cfg st f r a = .block := by
++  have := (F06_decision_at_least_as_strict (cfg := cfg) st f r a).1
++  rw [h] at this
++  revert this
++  cases decideAction cfg st f r a <;> first
++    | (intro _; exact .inl rfl) | (intro _; exact .inr rfl) | (intro h; exact absurd h (by decide))
++
++/-- **F06.** Nothing downstream broadens eligibility. -/
++theorem F06_authorized_is_eligible (st : State) (f : Facts) (r : Rules) (a : Action) (h : authorized cfg st f r a = true) :
++    eligible cfg st.auth f a = true := ((authorized_iff ..).1 h).1
++
++/-! ## F07: score and age are advisory -/
++
++/-- **F07.** With the governing owner's opt-in score rule off, replacing every score and age changes no decision. -/
++theorem F07_trust_is_advisory (x : Authority) (f : Facts) (a : Action) (trust : AgentId → Trust)
++    (h : cfg.optIn (cfg.grantor a.dir) = none) : eligible cfg x { f with trust := trust } a = eligible cfg x f a := by
++  have key : ∀ t u : AgentId → Trust, eligible cfg x { f with trust := t } a = true → eligible cfg x { f with trust := u } a = true := by
++    intro t u e
++    have ⟨g, hg, p⟩ := (eligible_iff ..).1 e
++    exact (eligible_iff ..).2 ⟨g, hg, { p with optIn := fun least e => by rw [h] at e; cases e }⟩
++  exact bool_ext ⟨key trust f.trust, key f.trust trust⟩
++
++/-- **F07.** Age never matters, even with an opt-in score rule. -/
++theorem F07_age_never_matters (x : Authority) (f : Facts) (a : Action) (age : AgentId → Nat) :
++    eligible cfg x { f with trust := fun i => ⟨(f.trust i).score, age i⟩ } a = eligible cfg x f a := by
++  refine bool_ext ⟨fun e => ?_, fun e => ?_⟩ <;>
++  · have ⟨g, hg, p⟩ := (eligible_iff ..).1 e
++    exact (eligible_iff ..).2 ⟨g, hg, { p with }⟩
++
++/-! ## F08: standing -/
++
++/-- **F08.** A suspended agent authorizes nothing, whether it acts or appears anywhere in the chain. -/
++theorem F08_suspended_refused {x : Authority} {f : Facts} {a : Action} {g : Grant} (hg : (x.side (cfg.grantor a.dir)).grant = some g)
++    {t : Terms} (ht : t ∈ lineage g.terms a.chain) (h : f.standing t.subject = .suspended) : eligible cfg x f a = false :=
++  eq_false fun e => (permitted_by hg e).standing t ht h
++
++theorem F08_suspended_actor_refused {x : Authority} {f : Facts} {a : Action} (h : f.standing a.actor = .suspended) :
++    eligible cfg x f a = false := eq_false fun e => by
++  have ⟨g, _, p⟩ := (eligible_iff ..).1 e
++  rw [p.actor] at h
++  exact p.standing _ (leaf_mem_lineage _ _) h
++
++/-- **F08.** A restricted agent's R3 or R4 action needs the governing owner's confirmation of that exact action. -/
++theorem F08_restricted_needs_confirmation {x : Authority} {f : Facts} {a : Action} (h : f.standing a.actor = .restricted)
++    (hr : (cfg.risk a.scope).high = true) (hc : .act a ∉ (x.side (cfg.grantor a.dir)).confirmed) : eligible cfg x f a = false :=
++  eq_false fun e => by
++    have ⟨g, _, p⟩ := (eligible_iff ..).1 e
++    rw [p.actor] at h
++    exact hc (p.confirmed (.inr (.inr (.inl ⟨hr, _, leaf_mem_lineage _ _, h⟩))))
++
++/-- **F08.** `watch` behaves exactly like `good`: neither adds a cap at any risk class. -/
++theorem F08_watch_equals_good (x : Authority) (f : Facts) (a : Action) (h : ∀ i, f.standing i = .good ∨ f.standing i = .watch) :
++    eligible cfg x f a = eligible cfg x { f with standing := fun _ => .good } a := by
++  refine bool_ext ⟨fun e => ?_, fun e => ?_⟩ <;> have ⟨g, hg, p⟩ := (eligible_iff ..).1 e
++  · refine (eligible_iff ..).2 ⟨g, hg, { p with standing := fun _ _ => nofun, confirmed := fun n => p.confirmed ?_ }⟩
++    rcases n with n | n | ⟨_, _, _, n⟩ | n
++    · exact .inl n
++    · exact .inr (.inl n)
++    · cases n
++    · exact .inr (.inr (.inr n))
++  · refine (eligible_iff ..).2 ⟨g, hg, { p with standing := fun t _ s => ?_, confirmed := fun n => p.confirmed ?_ }⟩
++    · rcases h t.subject with h | h <;> rw [h] at s <;> cases s
++    · rcases n with n | n | ⟨_, t, _, n⟩ | n
++      · exact .inl n
++      · exact .inr (.inl n)
++      · rcases h t.subject with h | h <;> rw [h] at n <;> cases n
++      · exact .inr (.inr (.inr n))
++
++/-! ## F09: R4 step-up -/
++
++/-- **F09.** Without the governing owner's confirmation an R4 action is refused, whatever the approval mode. -/
++theorem F09_r4_needs_step_up {x : Authority} {f : Facts} {a : Action} (hr : cfg.risk a.scope = .r4)
++    (hc : .act a ∉ (x.side (cfg.grantor a.dir)).confirmed) : eligible cfg x f a = false :=
++  eq_false fun e => have ⟨_, _, p⟩ := (eligible_iff ..).1 e; hc (p.confirmed (.inl hr))
++
++/-- **F09.** Over any events, an eligible R4 action was confirmed by its governing owner in an authenticated event. No
++model output, other owner or unauthenticated event can stand in for it. -/
++theorem F09_step_up_comes_from_governing_owner (es : List Event) (f : Facts) (a : Action) (hr : cfg.risk a.scope = .r4)
++    (h : eligible cfg (run cfg .init es).auth f a = true) :
++    Event.byOwner cfg (cfg.grantor a.dir) (.confirm (.act a)) ∈ es := by
++  have ⟨_, _, p⟩ := (eligible_iff ..).1 h
++  rcases confirm_origin _ _ es .init (p.confirmed (.inl hr)) with h | h
++  · cases e : cfg.grantor a.dir <;> rw [e] at h <;> cases h
++  · exact h
++
++/-! ## F10: delegation only narrows -/
++
++/-- **F10.** Admission checks the child against the parent on file: every attenuation condition, the parent's unspent
++budget, and the governing owner's confirmation of this exact delegation. -/
++theorem F10_admission_attenuates {x : Authority} {s : Side} {rem : Nat} {c : Child} (h : admits x s rem c = true) :
++    ∃ p, findParent x s c.parentId = some p ∧ Attenuates p c ∧ c.terms.budget ≤ rem
++      ∧ p.id ∉ (x.side s).revoked ∧ .delegate c ∈ (x.side s).confirmed := by
++  unfold admits at h
++  split at h
++  · cases h
++  · next p hp =>
++    have ⟨h, h5⟩ := and_true h
++    have ⟨h, h4⟩ := and_true h
++    have ⟨h, h3⟩ := and_true h
++    have ⟨_, h2⟩ := and_true h
++    exact ⟨p, hp, (attenuates_iff ..).1 h5, of_decide_eq_true h4, fun m => not_true h3 (mem_has m), has_mem h2⟩
++
++/-- **F10.** Every delegated grant on file passed admission at an earlier point of the same trace. -/
++theorem F10_children_were_admitted (s : Side) (c : Child) : ∀ (es : List Event) (st : State),
++    c ∈ (run cfg st es).auth.children s →
++    c ∈ st.auth.children s ∨ ∃ pre rem post, es = pre ++ Event.delegate true s rem c :: post
++      ∧ admits (run cfg st pre).auth s rem c = true
++  | [], _, h => .inl h
++  | e :: es, st, h => by
++    rcases F10_children_were_admitted s c es (step cfg st e) h with k | ⟨pre, rem, post, he, k⟩
++    · clear h
++      cases e with
++      | model m => exact .inl k
++      | evaluate f r a => exact .inl k
++      | owner signer au t cmd => rw [(F03_owner_event_keeps_other_side ..).2 s] at k; exact .inl k
++      | delegate au t rem c' =>
++        rcases step_delegate_cases (cfg := cfg) st au t rem c' with ⟨w, e⟩ | ⟨_, e⟩ <;> rw [e] at k <;> clear e
++        · obtain ⟨rfl, w⟩ := w
++          cases s <;> cases t <;> first
++            | exact .inl k
++            | (cases k with
++               | head => exact .inr ⟨[], rem, es, rfl, w⟩
++               | tail _ k => exact .inl k)
++        · exact .inl k
++    · exact .inr ⟨e :: pre, rem, post, congrArg (e :: ·) he, k⟩
++
++/-- What a chain of any length guarantees about its newest link, relative to the owner's direct grant. -/
++structure Within (root t : Terms) (n : Nat) : Prop where
++  perms : ∀ p, p ∈ t.perms → p ∈ root.perms
++  budget : t.budget ≤ root.budget
++  start : root.notBefore ≤ t.notBefore
++  expiry : t.expires ≤ root.expires
++  approval : root.approval.rank ≤ t.approval.rank
++  depth : t.depth = root.depth + n
++  maxDepth : t.maxDepth ≤ root.maxDepth
++
++theorem chain_within (root : Terms) : ∀ chain, chainAttenuates root chain = true → Within root (leaf root chain) chain.length
++  | [], _ => ⟨fun _ h => h, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _, Nat.le_refl _, rfl, Nat.le_refl _⟩
++  | _ :: rest, h =>
++    have ⟨h1, h2⟩ := and_true h
++    have a := (attenuates_iff ..).1 h1
++    have w := chain_within root rest h2
++    { perms := fun p hp => w.perms p (a.perms p hp)
++      budget := Nat.le_trans a.budget w.budget
++      start := Nat.le_trans w.start a.start
++      expiry := Nat.le_trans a.expiry w.expiry
++      approval := Nat.le_trans w.approval a.approval
++      depth := a.depthStep.trans (congrArg (· + 1) w.depth)
++      maxDepth := Nat.le_trans a.maxDepth w.maxDepth }
++
++theorem chain_depth_bound (root : Terms) {c : Child} {rest : List Child} (h : chainAttenuates root (c :: rest) = true) :
++    c.terms.depth ≤ root.maxDepth :=
++  have ⟨h1, h2⟩ := and_true h
++  Nat.le_trans ((attenuates_iff ..).1 h1).depthBound (chain_within root rest h2).maxDepth
++
++/-- **F10.** At dispatch the whole chain is checked again. An eligible delegated action acts within the owner's direct
++grant, for a chain of any finite length. -/
++theorem F10_dispatch_within_direct_grant {x : Authority} {f : Facts} {a : Action} (h : eligible cfg x f a = true) :
++    ∃ g, (x.side (cfg.grantor a.dir)).grant = some g ∧ Within g.terms (leaf g.terms a.chain) a.chain.length
++      ∧ (∀ c, c ∈ a.chain → c ∈ x.children (cfg.grantor a.dir))
++      ∧ (a.chain ≠ [] → (leaf g.terms a.chain).depth ≤ g.terms.maxDepth) := by
++  have ⟨g, hg, p⟩ := (eligible_iff ..).1 h
++  refine ⟨g, hg, chain_within _ _ p.chain, p.admitted, fun hn => ?_⟩
++  cases e : a.chain with
++  | nil => exact absurd e hn
++  | cons _ _ => exact chain_depth_bound _ (e ▸ p.chain)
++
++/-- **F10.** If any grant in the chain asks the owner each time, the action needs the owner's confirmation. -/
++theorem F10_strictest_approval_applies {x : Authority} {f : Facts} {a : Action} {g : Grant}
++    (hg : (x.side (cfg.grantor a.dir)).grant = some g) {t : Terms} (ht : t ∈ lineage g.terms a.chain) (h : t.approval = .askEach)
++    (hc : .act a ∉ (x.side (cfg.grantor a.dir)).confirmed) : eligible cfg x f a = false :=
++  eq_false fun e => hc ((permitted_by hg e).confirmed (.inr (.inl ⟨t, ht, h⟩)))
++
++/-! ## F11: revoking an ancestor -/
++
++/-- **F11.** Revoking any grant in the chain blocks the action. -/
++theorem F11_revoked_ancestor_blocks {x : Authority} {f : Facts} {a : Action} {g : Grant}
++    (hg : (x.side (cfg.grantor a.dir)).grant = some g) {t : Terms} (ht : t ∈ lineage g.terms a.chain)
++    (h : t.id ∈ (x.side (cfg.grantor a.dir)).revoked) : eligible cfg x f a = false := F05_revoked hg ht h
++
++/-- **F11.** After the governing owner revokes `id`, no later events make an action through that grant eligible again. -/
++theorem F11_revocation_is_lasting (st : State) (a : Action) (id : GrantId) (es : List Event) (f : Facts) (g : Grant)
++    (hg : ((run cfg (step cfg st (.byOwner cfg (cfg.grantor a.dir) (.revoke id))) es).auth.side (cfg.grantor a.dir)).grant = some g)
++    {t : Terms} (ht : t ∈ lineage g.terms a.chain) (hid : t.id = id) :
++    eligible cfg (run cfg (step cfg st (.byOwner cfg (cfg.grantor a.dir) (.revoke id))) es).auth f a = false := by
++  subst hid
++  refine F05_revoked hg ht (revoked_kept _ _ es _ ?_)
++  rw [step_owner, if_pos ⟨rfl, rfl⟩]
++  show t.id ∈ ((ownerStep st.auth (cfg.grantor a.dir) (.revoke t.id)).side (cfg.grantor a.dir)).revoked
++  rw [side_ownerStep]
++  exact .head _
++
++/-! ## F12: receipts need both parties -/
++
++/-- `who` validly signed this receipt's identifier and content. -/
++def Signed (r : Receipt) (sigs : List Signature) (who : AgentId) : Prop :=
++  ∃ s, s ∈ sigs ∧ s.valid = true ∧ s.signer = who ∧ s.receiptId = r.id ∧ s.content = r.content
++
++theorem signedBy_iff (r : Receipt) (sigs : List Signature) (who : AgentId) : signedBy r sigs who = true ↔ Signed r sigs who where
++  mp h :=
++    have ⟨s, hs, h⟩ := any_mem h
++    have ⟨h, h4⟩ := and_true h
++    have ⟨h, h3⟩ := and_true h
++    have ⟨h1, h2⟩ := and_true h
++    ⟨s, hs, h1, of_decide_eq_true h2, of_decide_eq_true h3, of_decide_eq_true h4⟩
++  mpr := fun ⟨_, hs, h1, h2, h3, h4⟩ =>
++    any_intro hs (and_intro (and_intro (and_intro h1 (decide_eq_true h2)) (decide_eq_true h3)) (decide_eq_true h4))
++
++/-- **F12.** A receipt is accepted exactly when its two parties differ and each validly signed that same receipt. -/
++theorem F12_acceptance (r : Receipt) (sigs : List Signature) :
++    acceptsReceipt r sigs = true ↔ r.requester ≠ r.provider ∧ Signed r sigs r.requester ∧ Signed r sigs r.provider where
++  mp h :=
++    have ⟨h, h3⟩ := and_true h
++    have ⟨h1, h2⟩ := and_true h
++    ⟨fun e => not_true h1 (decide_eq_true e), (signedBy_iff ..).1 h2, (signedBy_iff ..).1 h3⟩
++  mpr := fun ⟨h1, h2, h3⟩ =>
++    and_intro (and_intro (not_intro fun e => h1 (of_decide_eq_true e)) ((signedBy_iff ..).2 h2)) ((signedBy_iff ..).2 h3)
++
++/-- **F12.** If either party lacks a valid signature on this exact receipt, it is refused. -/
++theorem F12_missing_party_refused (r : Receipt) (sigs : List Signature)
++    (h : ¬ Signed r sigs r.requester ∨ ¬ Signed r sigs r.provider) : acceptsReceipt r sigs = false :=
++  eq_false fun e => have ⟨_, h1, h2⟩ := (F12_acceptance ..).1 e; h.elim (· h1) (· h2)
++
++/-! ## F13: an accepted receipt says nothing about correctness -/
++
++/-- **F13.** For every digest function, including collision-free ones, some accepted receipt has a matching delivered artifact
++whose result is wrong. -/
++theorem F13_accepted_but_wrong (digest : Nat → Nat) :
++    ∃ (r : Receipt) (sigs : List Signature) (task : SumTask) (artifact : Nat),
++      acceptsReceipt r sigs = true ∧ digest artifact = r.artifactDigest ∧ ¬ resultCorrect task artifact :=
++  ⟨⟨1, 7, ⟨1⟩, ⟨2⟩, digest 5⟩, [⟨⟨1⟩, 1, 7, true⟩, ⟨⟨2⟩, 1, 7, true⟩], ⟨2, 2⟩, 5, rfl, rfl, by unfold resultCorrect; decide⟩
++
++/-- **F13.** So acceptance with a matching digest does not imply correctness. -/
++theorem F13_no_implication (digest : Nat → Nat) :
++    ¬ ∀ (r : Receipt) (sigs : List Signature) (task : SumTask) (artifact : Nat),
++      acceptsReceipt r sigs = true → digest artifact = r.artifactDigest → resultCorrect task artifact :=
++  fun h => have ⟨r, sigs, t, x, h1, h2, h3⟩ := F13_accepted_but_wrong digest; h3 (h r sigs t x h1 h2)
++
++/-! ## The pieces together -/
++
++/-- A closed connection stays closed. -/
++theorem closed_is_final : ∀ (es : List Event) (st : State), st.auth.status = .closed → (run cfg st es).auth.status = .closed
++  | [], _, h => h
++  | e :: es, st, h => closed_is_final es (step cfg st e) (by
++      cases e with
++      | model m => exact h
++      | evaluate f r a => exact h
++      | delegate au t rem c =>
++        rw [step_delegate]; split
++        · exact (status_addChild _ _ _).trans h
++        · exact h
++      | owner signer au t cmd =>
++        rw [step_owner]; split
++        · cases cmd <;> first
++            | rfl
++            | (show (settle _).status = .closed
++               unfold settle
++               split
++               · next c => rw [status_setSide, h] at c; cases c.1
++               · exact (status_setSide _ _ _).trans h)
++        · exact h)
++
++/-- Every `allow` ever logged was eligible at the moment it was logged. -/
++theorem logged_allow_is_justified (a : Action) : ∀ (es : List Event) (st : State), (a, .allow) ∈ (run cfg st es).log →
++    (a, .allow) ∈ st.log ∨ ∃ pre f r post, es = pre ++ Event.evaluate f r a :: post ∧ eligible cfg (run cfg st pre).auth f a = true
++  | [], _, h => .inl h
++  | e :: es, st, h => by
++    rcases logged_allow_is_justified a es (step cfg st e) h with k | ⟨pre, f, r, post, he, k⟩
++    · clear h
++      cases e with
++      | model m => exact .inl k
++      | owner signer au t cmd => rw [step_owner] at k; split at k <;> exact .inl k
++      | delegate au t rem c => rw [step_delegate] at k; split at k <;> exact .inl k
++      | evaluate f r b =>
++        have k : (a, Verdict.allow) ∈ (b, decideAction cfg st f r b) :: st.log := k
++        generalize hv : decideAction cfg st f r b = v at k
++        cases k with
++        | head => exact .inr ⟨[], f, r, es, rfl, F06_authorized_is_eligible st f r a (decide_eq_true hv)⟩
++        | tail _ k => exact .inl k
++    · exact .inr ⟨e :: pre, f, r, post, congrArg (e :: ·) he, k⟩
++
++/-- For any logged `allow`: beforehand, both owners approved, the governing owner set the grant in use, and an R4 action
++was confirmed by that owner. -/
++theorem end_to_end (es : List Event) (a : Action) (h : (a, .allow) ∈ (run cfg .init es).log) :
++    ∃ pre f r post, es = pre ++ Event.evaluate f r a :: post
++      ∧ (∀ s, ∃ g, Event.byOwner cfg s (.approve g) ∈ pre)
++      ∧ (∃ g, ((run cfg .init pre).auth.side (cfg.grantor a.dir)).grant = some g
++          ∧ (Event.byOwner cfg (cfg.grantor a.dir) (.approve g) ∈ pre ∨ Event.byOwner cfg (cfg.grantor a.dir) (.setGrant g) ∈ pre))
++      ∧ (cfg.risk a.scope = .r4 → Event.byOwner cfg (cfg.grantor a.dir) (.confirm (.act a)) ∈ pre) := by
++  rcases logged_allow_is_justified a es .init h with k | ⟨pre, f, r, post, he, k⟩
++  · cases k
++  · have ⟨_, _, p⟩ := (eligible_iff ..).1 k
++    exact ⟨pre, f, r, post, he, F01_active_needs_both_owners pre p.active, F03_grant_comes_from_governing_owner pre f a k,
++      fun hr => F09_step_up_comes_from_governing_owner pre f a hr k⟩
++
++end AgentAuth
+diff --git a/formal/agentauth/Main.lean b/formal/agentauth/Main.lean
+new file mode 100644
+index 0000000000000000000000000000000000000000..8b9209095506715000a7b37568b22c2734de8fa0
+--- /dev/null
++++ b/formal/agentauth/Main.lean
+@@ -0,0 +1,27 @@
++import AgentAuth.Controls
++/-! Prints every control as one JSON line. Exit status 1 if any outcome differs from its expectation. -/
++
++open AgentAuth AgentAuth.Controls
++
++def emit (kind reading control name : String) (fields : List (String × Bool)) (ok : Bool) : IO Unit :=
++  let body := String.join (fields.map fun (k, v) => s!", \"{k}\": {v}")
++  IO.println s!"\{\"kind\": \"{kind}\", \"reading\": \"{reading}\", \"control\": \"{control}\", \"name\": \"{name}\"{body}, \"ok\": {ok}}"
++
++def main : IO UInt32 := do
++  let mut bad := 0
++  let readings := [("receiver issues", some IssuedBy.receiver), ("sender issues", some .sender), ("receipts", none)]
++  for (label, reading) in readings do
++    let cs := match reading with | some r => cases r | none => receiptCases
++    let ds := match reading with | some r => contrasts r | none => receiptContrasts
++    for c in cs do
++      emit "case" label c.control c.name [("expected", c.expected), ("model", c.model)] c.ok
++      if !c.ok then bad := bad + 1
++    for d in ds do
++      emit "contrast" label d.control d.mutant [("expectedModel", d.expectedModel), ("model", d.model), ("variant", d.variant)] d.ok
++      if !d.ok then bad := bad + 1
++    if let some r := reading then
++      -- Observations, not controls: they document modeling choices.
++      emit "observation" label "Q1" "a restricted agent's own owner can release its R3 pause" [("model", ownOwnerReleases r)] true
++      emit "observation" label "F07" "with an opt-in minimum of 700, score 699 is refused and 700 allowed"
++        [("at699", (optInMatters r).1), ("at700", (optInMatters r).2)] true
++  return if bad == 0 then 0 else 1
+diff --git a/formal/agentauth/README.md b/formal/agentauth/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..661eb819b2b7bab0610eb5d4bc333ed460d317a4
+--- /dev/null
++++ b/formal/agentauth/README.md
+@@ -0,0 +1,61 @@
++# AgentAuth: a formal model of AMAMLJ's authorization rules
++
++A small Lean 4 model of a slice of the [AMAMLJ v0.4 specification](https://github.com/samiel-azmaien/amamlj/blob/2d28909edf084eb7c4c33e2a32d91598b0b365e1/spec/index.html):
++two-owner consent, directed grants, delegation, standing, step-up, the runtime combiner and two-party receipts.
++AMAMLJ is the work of its authors at Totem. This model is independent work by Dan Hawkley (Reading Level Test), with AI
++assistance from Claude.
++
++```sh
++lake build           # checks every proof; Lean 4.21.0, no other dependencies
++lake exe controls    # prints 324 concrete checks as JSON lines
++```
++
++## What is proved
++
++For every configuration and every finite sequence of events, including forged events and arbitrary model output:
++
++| | Result | Main theorem |
++|---|---|---|
++| F01 | An active connection means both owners sent authenticated approvals | `F01_active_needs_both_owners` |
++| F02 | Model output changes no authority and makes no further action eligible | `F02_model_trace_keeps_eligibility` |
++| F03 | Each side's authority changes only through its own owner's authenticated events | `F03_side_changes_only_by_its_owner` |
++| F04 | An authorized action matches issuer, subject, audience, scope and resource | `F04_authorized_is_bound` |
++| F05 | A missing, revoked, expired or badly signed grant, or an unavailable store, blocks on its own | `F05_*` |
++| F06 | Failed preflight is final; a model cannot override a rule's block or quarantine | `F06_failed_preflight_blocks`, `F06_rule_block_final` |
++| F07 | Score and age change nothing unless the owner opted in to a score rule | `F07_trust_is_advisory` |
++| F08 | Suspended agents are refused; restricted agents need confirmation at R3 and R4; `watch` equals `good` | `F08_*` |
++| F09 | R4 always needs the governing owner's own confirmation of that action | `F09_step_up_comes_from_governing_owner` |
++| F10 | Delegation only narrows, checked at admission and again at dispatch, for chains of any length | `F10_dispatch_within_direct_grant` |
++| F11 | Revoking any ancestor blocks its descendants, permanently | `F11_revocation_is_lasting` |
++| F12 | A receipt needs valid signatures from both distinct parties on the same receipt | `F12_acceptance` |
++| F13 | An accepted receipt with a matching digest can still carry a wrong result | `F13_accepted_but_wrong` |
++
++`end_to_end` combines them for any logged `allow`. `eligible_iff` shows the executable gate equals its written specification.
++The proofs use no axioms.
++
++## What this leaves open
++
++The model takes signature checks, stores, clocks, standing and rule verdicts as given inputs. It says nothing about any
++running system, cryptography, concurrency, atomic budget spending, revocation delay, classifiers or availability. Simplifications:
++
++- Scopes and resources match exactly, and approval strictness is set per grant rather than per scope.
++- `expires` is exclusive: a grant is already expired at that instant.
++- Any store failure blocks at every risk class, R0 included.
++- An owner's confirmation covers one exact action and stays on file. Single use rests on the external replay check.
++- `escalate`, `tag`, `throttle` and sanitizing are outside the model. Only a plain `allow` counts as authorization.
++
++## Questions for the AMAMLJ authors
++
++1. **Whose owner issues a grant?** §5 says an owner authorizes *their own* agent for use with a peer. §5.2 says an owner
++   grants scopes *to a peer*. The model proves everything for both. They differ in one important way: if the acting agent's
++   owner issues, that owner can also confirm the action and so release its own restricted agent's R3/R4 pause
++   (`readings_differ`). Under the other reading, only the peer's owner can. Which is intended?
++2. **R0 when the revocation store is down:** §5.7 holds R1 and above; §6.8 closes every class. Which applies?
++3. **Delegating:** the model asks the owner to confirm each delegation, because `delegate.further` is R4. Is that right?
++4. **Replacing a grant:** the model gives the replacement a new identifier, so old delegated grants stop working. Is that right?
++5. **Expiry:** is a grant valid at the exact `expires_at` instant?
++
++## Files
++
++`Model` definitions · `Spec` written specifications and equivalence proofs · `Theorems` F01–F13 · `Lemmas` small helpers ·
++`Controls`, `ControlsCheck` concrete checks · `Mutants` weakened variants that the controls tell apart from the model
+diff --git a/formal/agentauth/lake-manifest.json b/formal/agentauth/lake-manifest.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..90e54e087a9c7f775f9323f89d310c9e7af173d6
+--- /dev/null
++++ b/formal/agentauth/lake-manifest.json
+@@ -0,0 +1,5 @@
++{"version": "1.1.0",
++ "packagesDir": ".lake/packages",
++ "packages": [],
++ "name": "agentauth",
++ "lakeDir": ".lake"}
+diff --git a/formal/agentauth/lakefile.toml b/formal/agentauth/lakefile.toml
+new file mode 100644
+index 0000000000000000000000000000000000000000..ebfc5472c6bf3d6b86eb85670725b832b01d26b8
+--- /dev/null
++++ b/formal/agentauth/lakefile.toml
+@@ -0,0 +1,10 @@
++name = "agentauth"
++version = "0.1.0"
++defaultTargets = ["AgentAuth", "controls"]
++
++[[lean_lib]]
++name = "AgentAuth"
++
++[[lean_exe]]
++name = "controls"
++root = "Main"
+diff --git a/formal/agentauth/lean-toolchain b/formal/agentauth/lean-toolchain
+new file mode 100644
+index 0000000000000000000000000000000000000000..980709bbbae28702ec58c368b84fdf6638093c63
+--- /dev/null
++++ b/formal/agentauth/lean-toolchain
+@@ -0,0 +1 @@
++leanprover/lean4:v4.21.0

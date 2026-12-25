@@ -1,0 +1,328 @@
+{"kind": "case", "reading": "receiver issues", "control": "N01", "name": "only the governing owner approved", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N01", "name": "only the other owner approved", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N01", "name": "one approval leaves the connection pending", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N01", "name": "one owner approving twice leaves it pending", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N02", "name": "model proposal leaves an empty state empty", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N02", "name": "model proposal leaves a narrow grant narrow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N02", "name": "model cannot widen a grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N02", "name": "model cannot stand in for consent", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N02", "name": "model cannot stand in for step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N03", "name": "the other owner's grant does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N03", "name": "the other owner's confirmation does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N03", "name": "an owner signing for the other side is ignored", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N03", "name": "an unauthenticated owner event is ignored", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N03", "name": "a confirmation for another action does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "issuer", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "subject", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "actor", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "audience", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "target", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "resource", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N04", "name": "scope", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "no grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "expired", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "at the expiry instant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "one step before expiry is still valid", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "at the start instant is valid", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "before the start", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "empty interval", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "bad grant signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "bad request signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "store unavailable, R0", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N05", "name": "store unavailable, R1", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "rule block beats model allow", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "rule block gives block", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "rule quarantine beats model allow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "failed preflight stays blocked under model allow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "a model block restricts an eligible action", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N06", "name": "a tagged message is not an authorized action", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N07", "name": "low score and new, R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N07", "name": "high score and old, R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N07", "name": "a high score does not rescue a refusal", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "suspended, R0", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "suspended, R4 confirmed", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "restricted, R3", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "restricted, R4", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "restricted, R2 still allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "watch, R3 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N08", "name": "good, R3 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N09", "name": "R4 under full access without step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N09", "name": "R4 under auto without step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N09", "name": "R4 under full access with step-up", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "scope added: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "scope added: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "budget raised: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "budget raised: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "expiry later: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "expiry later: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "depth above the bound: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "depth above the bound: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "approval weakened: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "approval weakened: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "starts earlier: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "starts earlier: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "depth not counted: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "depth not counted: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "deeper limit: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "deeper limit: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "other audience: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "other audience: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "wrong delegator: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "wrong delegator: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "parent may not delegate: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "parent may not delegate: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "above the parent's unspent budget", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "without the owner's confirmation", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N10", "name": "with a bad signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "child action before revocation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "child action after the direct grant is revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "grandchild action before revocation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "grandchild action after the middle grant is revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "the direct grant survives revoking its child", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "leaving the revoked link out does not help", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "N11", "name": "a child does not carry over to a replacement grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P01", "name": "R1 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P01", "name": "R1 allowed with owner approval of the action required and given", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P01", "name": "the same without the owner's approval", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "before the edit R3 is refused", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "the governing owner widens its own grant", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "the other side is unchanged by that edit", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "revoking then refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "a new grant restores access", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P02", "name": "disconnecting refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P03", "name": "restricted R3 with confirmation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P03", "name": "restricted R4 with confirmation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P03", "name": "R4 with step-up", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P04", "name": "an attenuated child is admitted", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P04", "name": "and may act at R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receiver issues", "control": "P04", "name": "a grandchild is admitted", "expected": true, "model": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N01", "name": "gate ignores consent and activation", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N01", "name": "connection activates on one approval", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N02", "name": "model output widens a grant", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N02", "name": "model output satisfies step-up", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N02", "name": "model output satisfies consent", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N03", "name": "either side's grant is honoured", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N03", "name": "either owner's confirmation counts", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "issuer ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "subject ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "actor ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "audience ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "resource ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N04", "name": "scope ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "missing grant allowed", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "revocation ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "expiry ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "expiry instant counted as valid", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "grant signature ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "request signature ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N05", "name": "store failure ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N06", "name": "model overrides a rule block", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N06", "name": "model overrides a rule quarantine", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N06", "name": "model rescues a failed preflight", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N07", "name": "low scores capped", "expectedModel": true, "model": true, "variant": false, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N07", "name": "new agents capped", "expectedModel": true, "model": true, "variant": false, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N08", "name": "suspension ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N08", "name": "restriction ignored at R3", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N09", "name": "full access waives step-up", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N11", "name": "revocation checked for the acting grant only", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N11", "name": "children follow a replacement grant", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "scope added accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "budget raised accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "expiry later accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "depth above the bound accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "approval weakened accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "starts earlier accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "depth not counted accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "deeper limit accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "other audience accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "wrong delegator accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "parent may not delegate accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "scope added, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "budget raised, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "expiry later, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "depth above the bound, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "approval weakened, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "starts earlier, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "depth not counted, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "deeper limit, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "other audience, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "wrong delegator, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receiver issues", "control": "N10", "name": "parent may not delegate, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "observation", "reading": "receiver issues", "control": "Q1", "name": "a restricted agent's own owner can release its R3 pause", "model": false, "ok": true}
+{"kind": "observation", "reading": "receiver issues", "control": "F07", "name": "with an opt-in minimum of 700, score 699 is refused and 700 allowed", "at699": false, "at700": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N01", "name": "only the governing owner approved", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N01", "name": "only the other owner approved", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N01", "name": "one approval leaves the connection pending", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N01", "name": "one owner approving twice leaves it pending", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N02", "name": "model proposal leaves an empty state empty", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N02", "name": "model proposal leaves a narrow grant narrow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N02", "name": "model cannot widen a grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N02", "name": "model cannot stand in for consent", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N02", "name": "model cannot stand in for step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N03", "name": "the other owner's grant does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N03", "name": "the other owner's confirmation does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N03", "name": "an owner signing for the other side is ignored", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N03", "name": "an unauthenticated owner event is ignored", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N03", "name": "a confirmation for another action does not count", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "issuer", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "subject", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "actor", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "audience", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "target", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "resource", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N04", "name": "scope", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "no grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "expired", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "at the expiry instant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "one step before expiry is still valid", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "at the start instant is valid", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "before the start", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "empty interval", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "bad grant signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "bad request signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "store unavailable, R0", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N05", "name": "store unavailable, R1", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "rule block beats model allow", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "rule block gives block", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "rule quarantine beats model allow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "failed preflight stays blocked under model allow", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "a model block restricts an eligible action", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N06", "name": "a tagged message is not an authorized action", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N07", "name": "low score and new, R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N07", "name": "high score and old, R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N07", "name": "a high score does not rescue a refusal", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "suspended, R0", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "suspended, R4 confirmed", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "restricted, R3", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "restricted, R4", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "restricted, R2 still allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "watch, R3 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N08", "name": "good, R3 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N09", "name": "R4 under full access without step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N09", "name": "R4 under auto without step-up", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N09", "name": "R4 under full access with step-up", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "scope added: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "scope added: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "budget raised: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "budget raised: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "expiry later: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "expiry later: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "depth above the bound: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "depth above the bound: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "approval weakened: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "approval weakened: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "starts earlier: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "starts earlier: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "depth not counted: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "depth not counted: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "deeper limit: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "deeper limit: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "other audience: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "other audience: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "wrong delegator: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "wrong delegator: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "parent may not delegate: admission refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "parent may not delegate: dispatch refuses if put on file anyway", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "above the parent's unspent budget", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "without the owner's confirmation", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N10", "name": "with a bad signature", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "child action before revocation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "child action after the direct grant is revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "grandchild action before revocation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "grandchild action after the middle grant is revoked", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "the direct grant survives revoking its child", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "leaving the revoked link out does not help", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "N11", "name": "a child does not carry over to a replacement grant", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P01", "name": "R1 allowed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P01", "name": "R1 allowed with owner approval of the action required and given", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P01", "name": "the same without the owner's approval", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "before the edit R3 is refused", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "the governing owner widens its own grant", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "the other side is unchanged by that edit", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "revoking then refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "a new grant restores access", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P02", "name": "disconnecting refuses", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P03", "name": "restricted R3 with confirmation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P03", "name": "restricted R4 with confirmation", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P03", "name": "R4 with step-up", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P04", "name": "an attenuated child is admitted", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P04", "name": "and may act at R3", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "sender issues", "control": "P04", "name": "a grandchild is admitted", "expected": true, "model": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N01", "name": "gate ignores consent and activation", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N01", "name": "connection activates on one approval", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N02", "name": "model output widens a grant", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N02", "name": "model output satisfies step-up", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N02", "name": "model output satisfies consent", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N03", "name": "either side's grant is honoured", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N03", "name": "either owner's confirmation counts", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "issuer ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "subject ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "actor ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "audience ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "resource ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N04", "name": "scope ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "missing grant allowed", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "revocation ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "expiry ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "expiry instant counted as valid", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "grant signature ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "request signature ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N05", "name": "store failure ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N06", "name": "model overrides a rule block", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N06", "name": "model overrides a rule quarantine", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N06", "name": "model rescues a failed preflight", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N07", "name": "low scores capped", "expectedModel": true, "model": true, "variant": false, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N07", "name": "new agents capped", "expectedModel": true, "model": true, "variant": false, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N08", "name": "suspension ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N08", "name": "restriction ignored at R3", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N09", "name": "full access waives step-up", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N11", "name": "revocation checked for the acting grant only", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N11", "name": "children follow a replacement grant", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "scope added accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "budget raised accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "expiry later accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "depth above the bound accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "approval weakened accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "starts earlier accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "depth not counted accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "deeper limit accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "other audience accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "wrong delegator accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "parent may not delegate accepted", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "scope added, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "budget raised, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "expiry later, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "depth above the bound, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "approval weakened, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "starts earlier, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "depth not counted, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "deeper limit, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "other audience, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "wrong delegator, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "sender issues", "control": "N10", "name": "parent may not delegate, dispatch trusts admission", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "observation", "reading": "sender issues", "control": "Q1", "name": "a restricted agent's own owner can release its R3 pause", "model": true, "ok": true}
+{"kind": "observation", "reading": "sender issues", "control": "F07", "name": "with an opt-in minimum of 700, score 699 is refused and 700 allowed", "at699": false, "at700": true, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "no signatures", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "requester only", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "provider only", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "requester signs twice", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "an unrelated second signer", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "one party on both sides", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "second signature on another receipt", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "second signature on other content", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N12", "name": "second signature invalid", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "P04", "name": "both parties signed", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N13", "name": "wrong result: receipt accepted", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N13", "name": "wrong result: artifact matches the digest", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N13", "name": "wrong result: 5 answers 2 + 2", "expected": false, "model": false, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N13", "name": "right result: receipt accepted", "expected": true, "model": true, "ok": true}
+{"kind": "case", "reading": "receipts", "control": "N13", "name": "right result: 4 answers 2 + 2", "expected": true, "model": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "one signature is enough", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "any two signatures count, unrelated signer", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "any two signatures count, same signer", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "receipt reference ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "signature validity ignored", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N12", "name": "one party may sign for both", "expectedModel": false, "model": false, "variant": true, "ok": true}
+{"kind": "contrast", "reading": "receipts", "control": "N13", "name": "acceptance read as correctness", "expectedModel": false, "model": false, "variant": true, "ok": true}
