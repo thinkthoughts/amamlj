@@ -1,0 +1,10 @@
+name = "agentauth"
+version = "0.1.0"
+defaultTargets = ["AgentAuth", "controls"]
+
+[[lean_lib]]
+name = "AgentAuth"
+
+[[lean_exe]]
+name = "controls"
+root = "Main"
